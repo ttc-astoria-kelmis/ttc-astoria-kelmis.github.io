@@ -1515,13 +1515,8 @@ function getTheoreticalRanking(p) {
     return mainRank;
   }
   if (pts < 125) return 'NC';
-  const posStr = String(p.pos || '').replace(/\s+/g, '');
-  const posNum = parseInt(posStr, 10);
-  if (!isNaN(posNum) && posNum > 0) {
-    for (const t of AFTT_THEORETICAL_THRESHOLDS) {
-      if (posNum <= t.maxPos) return t.rank;
-    }
-  }
+  // Klassierung in Klammern immer aus den selbst berechneten aktuellen Punkten ableiten.
+  // (Die AFTT-Ranglistenposition "pos" beruht auf den offiziellen Punkten vom Monatsanfang und wird hier bewusst nicht verwendet.)
   for (const t of AFTT_THEORETICAL_THRESHOLDS) {
     if (pts >= t.minPts) return t.rank;
   }
