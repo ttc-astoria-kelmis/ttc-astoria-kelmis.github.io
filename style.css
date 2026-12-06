@@ -3822,8 +3822,8 @@ body {
 /* Spieltagsvorschau: volle Namen am PC, am Handy "Vorname Nac." */
 .preview-players-table .pv-name-short { display: none; }
 @media (max-width: 680px) {
-  .preview-players-table .pv-name-full { display: none; }
-  .preview-players-table .pv-name-short { display: inline; }
+  .pv-scrolled .preview-players-table .pv-name-full { display: none; }
+  .pv-scrolled .preview-players-table .pv-name-short { display: inline; }
   .preview-players-table { min-width: 600px; }
   .preview-players-table .col-rank,
   .preview-players-table .col-team,
@@ -3841,8 +3841,13 @@ body {
   .preview-players-table .col-rank { left: 0; width: 26px; min-width: 26px; max-width: 26px; }
   .preview-players-table .col-team {
     left: 26px;
+    white-space: nowrap;
+    max-width: none;
+    overflow: visible;
+  }
+  .pv-scrolled .preview-players-table .col-team {
     width: 104px; min-width: 104px; max-width: 104px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    overflow: hidden; text-overflow: ellipsis;
   }
   .preview-players-table .col-pv-class {
     left: 130px;

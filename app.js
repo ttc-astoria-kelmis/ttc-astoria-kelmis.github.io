@@ -3367,6 +3367,17 @@ let previewSortState = {
 };
 
 // Render sorted player list inside preview modal
+// Vorschau am Handy: anfangs volle Namen, beim seitlichen Wischen gekürzt
+function setupPreviewNameNarrowing() {
+  const table = document.querySelector('.preview-players-table');
+  const container = table && table.closest('.table-container');
+  if (!container || container.dataset.pvNarrow) return;
+  container.dataset.pvNarrow = '1';
+  const update = () => container.classList.toggle('pv-scrolled', container.scrollLeft > 8);
+  container.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
 function renderPreviewPlayersTable() {
   if (!previewSortState.activePlayers || previewSortState.activePlayers.length === 0) {
     elements.previewPlayersBody.innerHTML = `<tr><td colspan="9" style="padding:20px; color:#64748b;">Keine Spieler für diesen Gegner erfasst</td></tr>`;
@@ -3458,6 +3469,7 @@ function renderPreviewPlayersTable() {
     `;
     elements.previewPlayersBody.appendChild(tr);
   });
+  setupPreviewNameNarrowing();
 }
 
 // Robust lookup of opponent standing in division standings
