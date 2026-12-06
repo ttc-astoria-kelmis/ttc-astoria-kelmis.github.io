@@ -2,6 +2,59 @@
 
 const GOOGLE_DRIVE_API_URL = 'https://script.google.com/macros/s/AKfycbxW4SFbmReN9ioJFV-Iq9OvuvCKPlA2YCKJaHICAaFzwHVCM5I_2szjA0-iO0CLaXDP/exec';
 
+// --------------------------------------------------------------------------
+// Letzte Live-Daten auf dem Gerät merken, damit beim Öffnen sofort der zuletzt
+// geladene Stand erscheint (statt der mitgelieferten Daten vom Veröffentlichungstag).
+// --------------------------------------------------------------------------
+const LIVE_CACHE_PREFIX = 'astoria_live_';
+const LIVE_CACHE_TARGETS = {
+  tabellen: 'BUNDLED_INITIAL_DATA',
+  weeks: 'BUNDLED_WEEKS_DATA',
+  preview: 'BUNDLED_PREVIEW_DATA',
+  interclub: 'BUNDLED_INTERCLUB_DATA',
+  aftt: 'BUNDLED_AFTT_RATINGS_DATA',
+  reports: 'BUNDLED_MATCH_REPORTS'
+};
+
+(function restoreLiveCache() {
+  try {
+    for (const [type, globalName] of Object.entries(LIVE_CACHE_TARGETS)) {
+      const raw = localStorage.getItem(LIVE_CACHE_PREFIX + type);
+      if (!raw) continue;
+      const data = JSON.parse(raw);
+      if (data && typeof data === 'object') window[globalName] = data;
+    }
+  } catch (e) {}
+})();
+
+(function installLiveCacheFetch() {
+  if (!window.fetch) return;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const p = origFetch(input, init);
+    if (!url.startsWith(GOOGLE_DRIVE_API_URL)) return p;
+    const m = url.match(/[?&]type=([a-z-]+)/i);
+    const type = m && m[1];
+    if (!type || !LIVE_CACHE_TARGETS[type]) return p;
+    return p.then(res => {
+      if (res && res.ok) {
+        res.clone().text().then(txt => {
+          try {
+            const data = JSON.parse(txt);
+            if (!data || data.error) return;
+            if (type === 'weeks' && data.players) return; // ältere Script-Antwort, nicht merken
+            localStorage.setItem(LIVE_CACHE_PREFIX + type, txt);
+          } catch (e) {
+            // Speicher voll oder ungültige Daten: einfach ohne Zwischenspeicher weiterarbeiten
+          }
+        }).catch(() => {});
+      }
+      return res;
+    });
+  };
+})();
+
 let appState = {
   currentMode: 'tabellen', // 'tabellen' | 'vorschau' | 'interclub' | 'afttratings' | 'berichte'
   interclubSubtab: 'matrix', // 'matrix' | 'ranking' | 'diffRanking'
