@@ -40,6 +40,7 @@ const elements = {
   damenGrid: document.getElementById('damenGrid'),
   refreshBtn: document.getElementById('refreshBtn'),
   statusText: document.getElementById('statusText'),
+  dataStandText: document.getElementById('dataStandText'),
   currentWeekIndicator: document.getElementById('currentWeekIndicator'),
   sectionMainTitle: document.getElementById('sectionMainTitle'),
   sectionMainDesc: document.getElementById('sectionMainDesc'),
@@ -150,6 +151,51 @@ const elements = {
 };
 
 // Detect the latest played matchday automatically from standings, matches, and match reports
+// Datenstand (Zeitpunkt der letzten Datenabfrage bei der AFTT) im Kopfbereich anzeigen
+function updateDataStand(isoString) {
+  if (!elements.dataStandText || !isoString) return;
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return;
+  const opts = { timeZone: 'Europe/Brussels' };
+  const datum = d.toLocaleDateString('de-DE', { ...opts, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const zeit = d.toLocaleTimeString('de-DE', { ...opts, hour: '2-digit', minute: '2-digit' });
+  elements.dataStandText.textContent = `Datenstand ${datum} ${zeit} Uhr`;
+  elements.dataStandText.title = 'Zeitpunkt, an dem die Daten zuletzt automatisch von der AFTT geholt wurden';
+}
+
+// Namen einheitlich schreiben: "JULIAN NAGLIC" -> "Julian Naglic" (auch mit Bindestrich/Apostroph)
+function toDisplayName(name) {
+  if (!name) return '';
+  const s = String(name).trim();
+  if (s !== s.toUpperCase()) return s; // bereits gemischt geschrieben -> unverändert
+  return s.toLowerCase().replace(/(^|[\s\-'’])([\p{L}])/gu, (m, sep, ch) => sep + ch.toUpperCase());
+}
+
+function splitDisplayName(name) {
+  const parts = toDisplayName(name).split(/\s+/);
+  return { first: parts[0] || '', last: parts.slice(1).join(' ') };
+}
+
+// Alle Spieltage (Tabellen + Ergebnisse 1-22) aus Google Drive laden, damit auch vergangene Spieltage aktuell sind
+async function loadAllWeeksData() {
+  if (!GOOGLE_DRIVE_API_URL) return;
+  try {
+    const res = await fetch(`${GOOGLE_DRIVE_API_URL}?type=weeks`);
+    if (!res.ok) return;
+    const wData = await res.json();
+    if (!wData || typeof wData !== 'object' || wData.players) return; // ältere Script-Version liefert hier andere Daten
+    let changed = false;
+    for (const [k, teams] of Object.entries(wData)) {
+      const w = parseInt(k, 10);
+      if (isNaN(w) || w < 1 || w > 22 || !Array.isArray(teams) || teams.length === 0) continue;
+      if (w === appState.detectedCurrentWeek && appState.teamsData) continue; // aktuelle Tabelle kommt bereits live
+      appState.cachedWeeks[w] = syncTeamsStandings(teams);
+      changed = true;
+    }
+    if (changed && appState.currentMode === 'vorschau') renderTeamsGrid();
+  } catch (e) {}
+}
+
 function detectLatestMatchday(teams) {
   let maxPlayed = 1;
   if (teams && Array.isArray(teams)) {
@@ -411,22 +457,6 @@ async function loadPreviewData() {
       }
     } catch (e) {}
 
-    let pData = null;
-    try {
-      const res = await fetch('/api/preview');
-      if (res.ok) pData = await res.json();
-    } catch(e) {}
-
-    if (pData) {
-      const bundledOpp = window.BUNDLED_PREVIEW_DATA?.opponents || {};
-      const pOpp = pData.opponents || {};
-      pData.opponents = { ...bundledOpp, ...pOpp };
-      appState.previewData = pData;
-      appState.nextWeek = getUpcomingMatchday();
-      if (!appState.calcUserManuallyChangedWeek) {
-        appState.calcSelectedWeek = appState.nextWeek;
-      }
-    }
   } catch (err) {
     console.warn('Could not load preview data:', err);
   }
@@ -463,6 +493,7 @@ async function loadLatestTabellenData() {
     }
 
     if (latestJson && Array.isArray(latestJson.teams)) {
+      updateDataStand(latestJson.lastUpdated);
       const teams = syncTeamsStandings(latestJson.teams);
       const latestWeek = Math.max(latestJson.week || 1, detectLatestMatchday(teams));
 
@@ -540,17 +571,6 @@ async function loadWeekData(week, forceRefresh = false) {
               teams = syncTeamsStandings(gJson.teams);
             }
           }
-        }
-      } catch (e) {}
-    }
-
-    // 2. Try local server API
-    if (!teams) {
-      try {
-        const response = await fetch(`/api/data?week=${week}`);
-        if (response.ok) {
-          const json = await response.json();
-          if (json && json.teams && json.teams.length >= 6) teams = syncTeamsStandings(json.teams);
         }
       } catch (e) {}
     }
@@ -715,6 +735,16 @@ function renderTeamsGrid() {
 // Switch between Tabellen, Vorschau, Interclub, and Berichte modes
 function setMode(mode) {
   appState.currentMode = mode;
+
+  // Handy: aktiven Menüpunkt in der wischbaren Leiste sichtbar machen
+  requestAnimationFrame(() => {
+    const bar = document.querySelector('.view-mode-bar');
+    const activeBtn = bar && bar.querySelector('.mode-tab-btn.active');
+    if (activeBtn && window.innerWidth <= 680) {
+      const target = activeBtn.offsetLeft - (bar.clientWidth - activeBtn.offsetWidth) / 2;
+      bar.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+    }
+  });
   
   elements.modeTabellenBtn.classList.toggle('active', mode === 'tabellen');
   elements.modeTabellenBtn.setAttribute('aria-selected', mode === 'tabellen');
@@ -876,7 +906,7 @@ function handleRankingSort(col) {
     appState.interclubSortRanking.direction = appState.interclubSortRanking.direction === 'asc' ? 'desc' : 'asc';
   } else {
     appState.interclubSortRanking.column = col;
-    appState.interclubSortRanking.direction = (col === 'name' || col === 'ranking' || col === 'rank') ? 'asc' : 'desc';
+    appState.interclubSortRanking.direction = (col === 'name' || col === 'firstName' || col === 'lastName' || col === 'ranking' || col === 'rank') ? 'asc' : 'desc';
   }
   renderInterclubRanking();
 }
@@ -886,7 +916,7 @@ function handleDiffRankingSort(col) {
     appState.interclubSortDiffRanking.direction = appState.interclubSortDiffRanking.direction === 'asc' ? 'desc' : 'asc';
   } else {
     appState.interclubSortDiffRanking.column = col;
-    appState.interclubSortDiffRanking.direction = (col === 'name' || col === 'ranking' || col === 'diffRank') ? 'asc' : 'desc';
+    appState.interclubSortDiffRanking.direction = (col === 'name' || col === 'firstName' || col === 'lastName' || col === 'ranking' || col === 'diffRank') ? 'asc' : 'desc';
   }
   renderInterclubDiffRanking();
 }
@@ -987,13 +1017,11 @@ function renderInterclubMatrix() {
     const isTop3 = p.rank <= 3;
     const ptsPillClass = isTop3 ? 'pts-total-pill pts-total-top' : 'pts-total-pill';
 
-    const nameParts = (p.name || '').trim().split(/\s+/);
-    const firstName = nameParts[0] || '';
-    const lastName = nameParts.slice(1).join(' ') || '';
+    const { first: firstName, last: lastName } = splitDisplayName(p.name);
 
     let rowHtml = `
       <td class="col-sticky col-sticky-rank"><strong>${rankBadge}</strong></td>
-      <td class="col-sticky col-sticky-firstname" title="${p.name}"><strong>${firstName}</strong></td>
+      <td class="col-sticky col-sticky-firstname" title="${toDisplayName(p.name)}"><strong>${firstName}</strong></td>
       <td class="col-lastname"><strong>${lastName}</strong></td>
       <td class="col-klass"><span class="ranking-badge ${rankClass}">${p.ranking}</span></td>
       <td class="col-sticky col-sticky-pts"><span class="${ptsPillClass}">${p.totalPoints}</span></td>
@@ -1033,7 +1061,7 @@ function renderInterclubRanking() {
 
   elements.rankingTableBody.innerHTML = '';
   if (players.length === 0) {
-    elements.rankingTableBody.innerHTML = `<tr><td colspan="7" style="padding:20px; text-align:center; color:#64748b;">Keine Spieler gefunden</td></tr>`;
+    elements.rankingTableBody.innerHTML = `<tr><td colspan="8" style="padding:20px; text-align:center; color:#64748b;">Keine Spieler gefunden</td></tr>`;
     return;
   }
 
@@ -1063,7 +1091,8 @@ function renderInterclubRanking() {
 
     tr.innerHTML = `
       <td class="col-sticky-rank">${podiumDisplay}</td>
-      <td class="col-sticky-player"><strong>${p.name}</strong></td>
+      <td class="col-sticky-firstname" title="${toDisplayName(p.name)}"><strong>${splitDisplayName(p.name).first}</strong></td>
+      <td class="col-lastname"><strong>${splitDisplayName(p.name).last}</strong></td>
       <td><span class="ranking-badge ${rankClass}">${p.ranking}</span></td>
       <td><div class="team-pill-list">${teamPills}</div></td>
       <td><strong>${p.totalWins}/${p.totalMatches}</strong></td>
@@ -1099,7 +1128,7 @@ function renderInterclubDiffRanking() {
   if (!elements.diffRankingTableBody) return;
   elements.diffRankingTableBody.innerHTML = '';
   if (players.length === 0) {
-    elements.diffRankingTableBody.innerHTML = `<tr><td colspan="8" style="padding:20px; text-align:center; color:#64748b;">Keine Spieler gefunden</td></tr>`;
+    elements.diffRankingTableBody.innerHTML = `<tr><td colspan="9" style="padding:20px; text-align:center; color:#64748b;">Keine Spieler gefunden</td></tr>`;
     return;
   }
 
@@ -1130,7 +1159,8 @@ function renderInterclubDiffRanking() {
 
     tr.innerHTML = `
       <td class="col-sticky-rank">${podiumDisplay}</td>
-      <td class="col-sticky-player"><strong>${p.name}</strong></td>
+      <td class="col-sticky-firstname" title="${toDisplayName(p.name)}"><strong>${splitDisplayName(p.name).first}</strong></td>
+      <td class="col-lastname"><strong>${splitDisplayName(p.name).last}</strong></td>
       <td><span class="ranking-badge ${rankClass}">${p.ranking}</span></td>
       <td><div class="team-pill-list">${teamPills}</div></td>
       <td><strong>${p.totalWins}/${p.totalMatches}</strong></td>
@@ -1375,26 +1405,6 @@ async function loadInterclubData() {
       }
     }
   } catch (err) {}
-
-  // 3. Fallback to local server if Google Drive API unreachable
-  if (!appState.interclubData) {
-    try {
-      const res2 = await fetch('/api/interclub');
-      if (res2.ok) {
-        const iData = await res2.json();
-        if (iData) {
-          appState.interclubData = iData;
-          if (appState.interclubSubtab === 'matrix') {
-            renderInterclubMatrix();
-          } else if (appState.interclubSubtab === 'diffRanking') {
-            renderInterclubDiffRanking();
-          } else {
-            renderInterclubRanking();
-          }
-        }
-      }
-    } catch (e) {}
-  }
 }
 
 // ========================================================
@@ -1468,20 +1478,6 @@ async function loadAfttRatingsData() {
               }
             }
           }
-          appState.afttRatingsData = aData;
-          renderAfttRatingsMatrix();
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 2. Live fallback to local server or API
-  if (!appState.afttRatingsData) {
-    try {
-      const res = await fetch('/api/aftt-ratings');
-      if (res.ok) {
-        const aData = await res.json();
-        if (aData && aData.players) {
           appState.afttRatingsData = aData;
           renderAfttRatingsMatrix();
         }
@@ -2453,14 +2449,6 @@ async function loadMatchReports() {
   // 2. Live fallback to local server or match_reports.json
   if (!appState.matchReports) {
     try {
-      const res = await fetch('/api/match-reports');
-      if (res.ok) {
-        appState.matchReports = await res.json();
-      }
-    } catch (e) {}
-  }
-  if (!appState.matchReports) {
-    try {
       const res2 = await fetch('match_reports.json');
       if (res2.ok) {
         appState.matchReports = await res2.json();
@@ -3323,7 +3311,7 @@ function renderPreviewPlayersTable() {
 
     tr.innerHTML = `
       <td class="col-rank">${idx + 1}</td>
-      <td class="col-team"><strong>${player.name}</strong></td>
+      <td class="col-team"><strong>${toDisplayName(player.name)}</strong></td>
       <td><span class="ranking-badge ${rankClass}">${player.ranking}</span></td>
       <td class="col-ranking-pts"><strong class="ranking-pts-badge">${displayPts}</strong></td>
       <td>${player.appearances}</td>
@@ -4755,6 +4743,7 @@ async function initApp() {
   // 1. Immediately initialize with bundled data if available (100% offline & instant in Android APK)
   if (window.BUNDLED_INITIAL_DATA && window.BUNDLED_INITIAL_DATA.teams) {
     appState.teamsData = window.BUNDLED_INITIAL_DATA.teams;
+    updateDataStand(window.BUNDLED_INITIAL_DATA.lastUpdated);
     const autoWeek = detectLatestMatchday(appState.teamsData);
     appState.detectedCurrentWeek = autoWeek;
     appState.currentWeek = autoWeek;
@@ -4781,6 +4770,7 @@ async function initApp() {
   // 3. In background: attempt live update if online (loads latest initial_data.json / current matchday from Google Drive)
   try {
     await loadLatestTabellenData();
+    await loadAllWeeksData();
     await loadWeekData(appState.detectedCurrentWeek || 8, true);
   } catch(e) {}
 }

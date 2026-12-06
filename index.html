@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1a365d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,6 +24,7 @@
         <div class="header-text">
           <h1 class="club-title">TTC Astoria Kelmis</h1>
           <span class="club-subtitle">Interclubs · Offizielle Tabellen & Spieltage</span>
+          <span id="dataStandText" class="data-stand" aria-live="polite"></span>
         </div>
         <div class="header-actions">
           <button id="refreshBtn" class="icon-btn" title="Daten aktualisieren" aria-label="Aktualisieren">
@@ -266,7 +267,8 @@
                 <thead>
                   <tr>
                     <th class="col-sticky-rank sortable" data-sort="rank">Platz <span class="sort-icon">⇅</span></th>
-                    <th class="col-sticky-player sortable" data-sort="name">Spieler <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky-firstname sortable" data-sort="firstName" title="Nach Vorname sortieren">Vorname <span class="sort-icon">⇅</span></th>
+                    <th class="col-lastname sortable" data-sort="lastName" title="Nach Nachname sortieren">Nachname <span class="sort-icon">⇅</span></th>
                     <th class="sortable" data-sort="ranking">Klassierung <span class="sort-icon">⇅</span></th>
                     <th>Mannschaften</th>
                     <th class="sortable" data-sort="wins">Bilanz (S/G) <span class="sort-icon">⇅</span></th>
@@ -334,7 +336,8 @@
                 <thead>
                   <tr>
                     <th class="col-sticky-rank sortable" data-sort="diffRank">Platz <span class="sort-icon">⇅</span></th>
-                    <th class="col-sticky-player sortable" data-sort="name">Spieler <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky-firstname sortable" data-sort="firstName" title="Nach Vorname sortieren">Vorname <span class="sort-icon">⇅</span></th>
+                    <th class="col-lastname sortable" data-sort="lastName" title="Nach Nachname sortieren">Nachname <span class="sort-icon">⇅</span></th>
                     <th class="sortable" data-sort="ranking">Klassierung <span class="sort-icon">⇅</span></th>
                     <th>Mannschaften</th>
                     <th class="sortable" data-sort="wins">Bilanz (S/G) <span class="sort-icon">⇅</span></th>

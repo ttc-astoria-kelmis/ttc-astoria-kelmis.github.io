@@ -3637,3 +3637,98 @@ body {
 
 
 
+
+/* ==========================================================================
+   Datenstand im Kopfbereich
+   ========================================================================== */
+.data-stand {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0a1f3d;
+  background: #fde68a;
+  padding: 1px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.1px;
+  max-width: 100%;
+}
+.data-stand:empty { display: none; }
+.header-text { min-width: 0; }
+@media (max-width: 600px) {
+  .club-subtitle { display: none; }
+  .data-stand { font-size: 0.68rem; }
+}
+
+/* ==========================================================================
+   Handy: kompakte, seitlich wischbare Menüleiste statt 2x3-Kacheln
+   ========================================================================== */
+@media (max-width: 680px) {
+  /* Kopfbereich scrollt am Handy weg, nur die schmale Menüleiste bleibt oben stehen */
+  .app-header { position: relative; padding: 10px 14px; }
+  .club-logo { height: 36px; }
+  .intro-section { margin-bottom: 8px; }
+  .intro-section h2 { font-size: 1.05rem; }
+
+  .view-mode-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    margin: 0 -12px 14px;
+    padding: 6px 12px;
+    border-radius: 0;
+    background: #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+  .view-mode-bar::-webkit-scrollbar { display: none; }
+
+  .view-mode-bar .mode-tab-btn {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 5px;
+    padding: 7px 11px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .view-mode-bar .mode-tab-btn.active { background: #ffffff; }
+  .view-mode-bar .mode-icon { font-size: 0.95rem; }
+  .view-mode-bar .mode-text-stacked { flex-direction: row; gap: 0; }
+  .view-mode-bar .mode-text-stacked .mode-label { font-size: 0.82rem; }
+  .view-mode-bar .mode-tag { display: none; }
+}
+
+/* ==========================================================================
+   Interclub-Ranglisten: Vorname bleibt stehen, Nachname wischt weg (wie Matrix)
+   ========================================================================== */
+.ranking-table .col-sticky-firstname {
+  position: sticky;
+  left: 46px;
+  z-index: 5;
+  width: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #ffffff;
+  border-right: 2px solid #cbd5e1 !important;
+  box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.12);
+  padding-left: 6px !important;
+  padding-right: 4px !important;
+}
+.ranking-table th.col-sticky-firstname,
+.ranking-table th.col-lastname {
+  background: #f1f5f9;
+}
+.ranking-table th.col-sticky-firstname { z-index: 7; }
+.ranking-table tbody tr:hover td.col-sticky-firstname { background: #f8fafc; }

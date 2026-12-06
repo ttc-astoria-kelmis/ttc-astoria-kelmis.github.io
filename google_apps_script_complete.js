@@ -1,5 +1,6 @@
 // ==========================================================================
 // TTC Astoria Kelmis - Vollautomatischer Cloud-Sync (AFTT zu Google Drive)
+// Version 2026-12-06: weeks_data.json, Gegner-Kader, Basispunkte + Turniere aus der AFTT-Fiche
 // ==========================================================================
 
 var CLUB_CODE = 'L296'; // TTC Astoria Kelmis
@@ -104,7 +105,15 @@ function updateAstoriaData() {
   var weekRawSections = {};
   var matchReportIds = [];
 
+  // Bereits gespeicherte Spieltage: künftige Spieltage (Spielplan) müssen nicht bei jedem Lauf neu geladen werden
+  var existingWeekKeys = {};
+  try {
+    var ewFiles = DriveApp.getFilesByName('weeks_data.json');
+    if (ewFiles.hasNext()) existingWeekKeys = JSON.parse(ewFiles.next().getBlob().getDataAsString()) || {};
+  } catch (ewErr) { existingWeekKeys = {}; }
+
   for (var w = 1; w <= 22; w++) {
+    if (w > detectedCurrentWeek + 2 && existingWeekKeys[String(w)]) continue;
     var payload = { 'indice': CLUB_CODE, 'semaine': w.toString() };
     var options = { 'method': 'post', 'payload': payload, 'muteHttpExceptions': true };
 
@@ -147,10 +156,9 @@ function updateAstoriaData() {
 
       if (hasFinishedMatch && w > detectedCurrentWeek) {
         detectedCurrentWeek = w;
-      } else if (!hasFinishedMatch && w > detectedCurrentWeek) {
-        // Sobald ein zukünftiger Spieltag noch keine Ergebnisse hat, prüfen wir maximal noch einen weiteren und brechen dann ab
-        if (w > detectedCurrentWeek + 1) break;
       }
+      // Kein vorzeitiger Abbruch mehr: fehlende Spieltage werden geladen, damit weeks_data.json
+      // (Ergebnisse vergangener Spieltage + Spielplan der kommenden) vollständig ist.
 
       Utilities.sleep(300);
     } catch (e) {
@@ -161,99 +169,7 @@ function updateAstoriaData() {
   Logger.log('Aktueller Spieltag erkannt: ' + detectedCurrentWeek);
 
   // 2. Tabellen & Ergebnisse für aktuellen Spieltag parsen (initial_data.json)
-  var currentSections = weekRawSections[detectedCurrentWeek] || [];
-  var parsedTeams = [];
-
-  for (var idx = 0; idx < currentSections.length; idx++) {
-    var cSec = currentSections[idx];
-    var hMatch = cSec.match(/<div class="card-header[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
-    var divName = hMatch ? hMatch[1].replace(/<[^>]*>/g, '').trim() : '';
-    var isDamenDiv = divName.toLowerCase().indexOf('dame') !== -1 || divName.toLowerCase().indexOf('femme') !== -1;
-
-    // Standings parsen
-    var tbodyM = cSec.match(/<tbody>([\s\S]*?)<\/tbody>/i);
-    var standings = [];
-    if (tbodyM) {
-      var sRows = tbodyM[1].split('</tr>');
-      for (var sr = 0; sr < sRows.length; sr++) {
-        var sRow = sRows[sr];
-        if (!sRow.trim()) continue;
-        var cols = [];
-        var colMatches = sRow.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
-        for (var c = 0; c < colMatches.length; c++) {
-          cols.push(colMatches[c].replace(/<[^>]*>/g, '').trim());
-        }
-        if (cols.length >= 8) {
-          standings.push({
-            rank: cols[0],
-            team: cols[1],
-            played: cols[2],
-            won: cols[3],
-            lost: cols[4],
-            drawn: cols[5],
-            ff: cols[6],
-            points: cols[7],
-            isAstoria: cols[1].toLowerCase().indexOf('astoria') !== -1
-          });
-        }
-      }
-    }
-
-    // Matches parsen
-    var fMatch = cSec.match(/<div class="card-footer[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
-    var matches = [];
-    if (fMatch) {
-      var mRows = fMatch[1].match(/<tr>([\s\S]*?)<\/tr>/gi) || [];
-      for (var mr = 0; mr < mRows.length; mr++) {
-        var mRow = mRows[mr];
-        if (!mRow.trim()) continue;
-        var mCols = [];
-        var mcMatches = mRow.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
-        for (var mc = 0; mc < mcMatches.length; mc++) {
-          mCols.push(mcMatches[mc].replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').trim());
-        }
-        var midM = mRow.match(/name="match_id"\s*value="(\d+)"/i);
-        if (mCols.length >= 3) {
-          matches.push({
-            home: mCols[0],
-            score: mCols[1],
-            away: mCols[2],
-            isAstoriaMatch: mCols[0].toLowerCase().indexOf('astoria') !== -1 || mCols[2].toLowerCase().indexOf('astoria') !== -1,
-            matchId: midM ? midM[1] : undefined
-          });
-        }
-      }
-    }
-
-    var letter = '';
-    var astoriaStand = null;
-    for (var st = 0; st < standings.length; st++) {
-      if (standings[st].isAstoria) {
-        astoriaStand = standings[st];
-        var lm = astoriaStand.team.match(/Astoria.*?\b([A-F])\b/i);
-        if (lm) letter = lm[1].toUpperCase();
-        break;
-      }
-    }
-    if (isDamenDiv) letter = 'Damen';
-
-    parsedTeams.push({
-      letter: letter,
-      category: isDamenDiv ? 'damen' : 'herren',
-      buttonTitle: isDamenDiv ? 'Tabelle Astoria Damen' : ('Tabelle Astoria ' + letter),
-      division: divName,
-      teamFullName: isDamenDiv ? 'TTC Astoria Damen' : ('TTC Astoria ' + letter),
-      astoriaStanding: astoriaStand,
-      week: detectedCurrentWeek,
-      standings: standings,
-      matches: matches
-    });
-  }
-
-  var letterOrder = { 'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'Damen': 7 };
-  parsedTeams.sort(function(a, b) {
-    return (letterOrder[a.letter] || 99) - (letterOrder[b.letter] || 99);
-  });
+  var parsedTeams = parseWeekSectionsGAS(weekRawSections[detectedCurrentWeek] || [], detectedCurrentWeek);
 
   var initialData = {
     club: "TTC Astoria Kelmis",
@@ -264,6 +180,14 @@ function updateAstoriaData() {
   };
   saveJsonFile('initial_data.json', JSON.stringify(initialData, null, 2));
   Logger.log('initial_data.json erfolgreich gespeichert!');
+
+  // 2b. Alle Spieltage (Tabelle + Begegnungen) in weeks_data.json speichern
+  var weeksMap = {};
+  try {
+    weeksMap = saveWeeksDataGAS(weekRawSections, detectedCurrentWeek, parsedTeams);
+  } catch (wErr) {
+    Logger.log('Fehler beim Speichern von weeks_data.json: ' + wErr.message);
+  }
 
   // 3. Spielberichte auswerten (match_reports.json) - mit Cache für bereits geladene Berichte
   var existingReportsMap = {};
@@ -354,7 +278,7 @@ function updateAstoriaData() {
 
   // 5. Vorschau-Daten (preview_data.json) automatisch auf nächsten Spieltag aktualisieren
   try {
-    updatePreviewDataGAS(detectedCurrentWeek, parsedTeams, weekRawSections);
+    updatePreviewDataGAS(detectedCurrentWeek, parsedTeams, weekRawSections, weeksMap);
   } catch (prevErr) {
     Logger.log('Fehler beim Vorschau-Update: ' + prevErr.message);
   }
@@ -369,7 +293,328 @@ function updateAstoriaData() {
   Logger.log('🎉 Vollautomatische Aktualisierung erfolgreich beendet!');
 }
 
-function updatePreviewDataGAS(currentWeek, currentTeams, weekRawSections) {
+function parseWeekSectionsGAS(sections, week) {
+  var currentSections = sections || [];
+  var parsedTeams = [];
+
+  for (var idx = 0; idx < currentSections.length; idx++) {
+    var cSec = currentSections[idx];
+    var hMatch = cSec.match(/<div class="card-header[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+    var divName = hMatch ? hMatch[1].replace(/<[^>]*>/g, '').trim() : '';
+    var isDamenDiv = divName.toLowerCase().indexOf('dame') !== -1 || divName.toLowerCase().indexOf('femme') !== -1;
+
+    // Standings parsen
+    var tbodyM = cSec.match(/<tbody>([\s\S]*?)<\/tbody>/i);
+    var standings = [];
+    if (tbodyM) {
+      var sRows = tbodyM[1].split('</tr>');
+      for (var sr = 0; sr < sRows.length; sr++) {
+        var sRow = sRows[sr];
+        if (!sRow.trim()) continue;
+        var cols = [];
+        var colMatches = sRow.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+        for (var c = 0; c < colMatches.length; c++) {
+          cols.push(colMatches[c].replace(/<[^>]*>/g, '').trim());
+        }
+        if (cols.length >= 8) {
+          standings.push({
+            rank: cols[0],
+            team: cols[1],
+            played: cols[2],
+            won: cols[3],
+            lost: cols[4],
+            drawn: cols[5],
+            ff: cols[6],
+            points: cols[7],
+            isAstoria: cols[1].toLowerCase().indexOf('astoria') !== -1
+          });
+        }
+      }
+    }
+
+    // Matches parsen
+    var fMatch = cSec.match(/<div class="card-footer[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
+    var matches = [];
+    if (fMatch) {
+      var mRows = fMatch[1].match(/<tr>([\s\S]*?)<\/tr>/gi) || [];
+      for (var mr = 0; mr < mRows.length; mr++) {
+        var mRow = mRows[mr];
+        if (!mRow.trim()) continue;
+        var mCols = [];
+        var mcMatches = mRow.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+        for (var mc = 0; mc < mcMatches.length; mc++) {
+          mCols.push(mcMatches[mc].replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').trim());
+        }
+        var midM = mRow.match(/name="match_id"\s*value="(\d+)"/i);
+        if (mCols.length >= 3) {
+          matches.push({
+            home: mCols[0],
+            score: mCols[1],
+            away: mCols[2],
+            isAstoriaMatch: mCols[0].toLowerCase().indexOf('astoria') !== -1 || mCols[2].toLowerCase().indexOf('astoria') !== -1,
+            matchId: midM ? midM[1] : undefined
+          });
+        }
+      }
+    }
+
+    var letter = '';
+    var astoriaStand = null;
+    for (var st = 0; st < standings.length; st++) {
+      if (standings[st].isAstoria) {
+        astoriaStand = standings[st];
+        var lm = astoriaStand.team.match(/Astoria.*?\b([A-F])\b/i);
+        if (lm) letter = lm[1].toUpperCase();
+        break;
+      }
+    }
+    if (isDamenDiv) letter = 'Damen';
+
+    parsedTeams.push({
+      letter: letter,
+      category: isDamenDiv ? 'damen' : 'herren',
+      buttonTitle: isDamenDiv ? 'Tabelle Astoria Damen' : ('Tabelle Astoria ' + letter),
+      division: divName,
+      teamFullName: isDamenDiv ? 'TTC Astoria Damen' : ('TTC Astoria ' + letter),
+      astoriaStanding: astoriaStand,
+      week: week,
+      standings: standings,
+      matches: matches
+    });
+  }
+
+  var letterOrder = { 'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'Damen': 7 };
+  parsedTeams.sort(function(a, b) {
+    return (letterOrder[a.letter] || 99) - (letterOrder[b.letter] || 99);
+  });
+  return parsedTeams;
+}
+
+// --------------------------------------------------------------------------
+// Spieltage 1-22 komplett speichern (weeks_data.json)
+// --------------------------------------------------------------------------
+function saveWeeksDataGAS(weekRawSections, currentWeek, currentTeams) {
+  var weeksMap = {};
+  var exFiles = DriveApp.getFilesByName('weeks_data.json');
+  if (exFiles.hasNext()) {
+    try { weeksMap = JSON.parse(exFiles.next().getBlob().getDataAsString()) || {}; } catch (e) { weeksMap = {}; }
+  }
+  for (var w = 1; w <= 22; w++) {
+    var secs = weekRawSections[w];
+    if (!secs || secs.length === 0) continue;
+    var teams = (w === currentWeek && currentTeams && currentTeams.length) ? currentTeams : parseWeekSectionsGAS(secs, w);
+    if (teams && teams.length > 0) weeksMap[String(w)] = teams;
+  }
+  saveJsonFile('weeks_data.json', JSON.stringify(weeksMap));
+  Logger.log('weeks_data.json erfolgreich gespeichert!');
+  return weeksMap;
+}
+
+// --------------------------------------------------------------------------
+// Gegner-Kader: Einsätze, Einzel und Siege jedes gegnerischen Spielers für sein Team
+// --------------------------------------------------------------------------
+// Vereinskürzel der Gegner (für die aktuellen AFTT-Punkte). Neue Vereine hier ergänzen.
+var TEAM_CLUB_CODES = {"Angleur": "L401", "Ans": "L098", "Astrid": "L119", "Aubel": "L344", "Beyne": "L384", "Borlez": "L205", "CTT A.h.v": "L266", "D. Membach": "L368", "Dinez": "Lx076", "Dolhain": "L002", "Don Bosco": "H307", "Donald": "L170", "Elsenborn": "L348", "Emael": "L377", "Ermitage": "L355", "Eupen": "L272", "Ferrieres": "L404", "Herve": "L066", "Hyon - Cuesmes": "H254", "Jalhay": "L326", "Kttc Recht-St.vith": "L318", "Logis Auderghem": "BBW165", "Malmedy": "L337", "Malonne": "N104", "Mickey": "N025", "Minerois": "L323", "Montzen": "L284", "Morlanwelz": "H451", "Ninane": "L351", "Oupeye": "L316", "Ozanam": "L125", "Pingouin": "L389", "Piranha": "BBW319", "Plein Vent": "L179", "R. Montegnee": "L370", "Robertville": "L313", "Sarolay": "L338", "Stavelot": "L328", "Theux": "L184", "Tiege": "L264", "Ts Retinne": "L396", "Vedrinamur": "N051", "Vise": "L043", "Welkenraedt": "L274"};
+
+// AFTT sperrt zu viele schnelle Abrufe. Deshalb pro Lauf nur begrenzt neue Spielberichte laden (mit Pause);
+// bereits gelesene Berichte liegen im Cache. Beim ersten Mal ist der Gegner-Kader nach 2-3 Läufen komplett.
+var OPP_MAX_NEW_SHEETS_PER_RUN = 40;
+var OPP_FETCH_PAUSE_MS = 1500;
+
+function normNameKeyGAS(name) {
+  return String(name || '').toUpperCase()
+    .replace(/[ÀÁÂÃÄÅ]/g, 'A').replace(/[ÈÉÊË]/g, 'E').replace(/[ÌÍÎÏ]/g, 'I').replace(/[ÒÓÔÕÖ]/g, 'O').replace(/[ÙÚÛÜ]/g, 'U').replace(/Ç/g, 'C')
+    .replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(function(x) { return x; }).sort().join(' ');
+}
+
+function clubBaseNameGAS(teamName) {
+  return String(teamName || '').trim().replace(/\s+[A-Z]$/i, '');
+}
+
+function parseOpponentSheetGAS(html) {
+  var tables = html.match(/<table[^>]*>([\s\S]*?)<\/table>/gi) || [];
+  if (tables.length < 3) return null;
+  var hp = parseRosterTable(tables[0]);
+  var ap = parseRosterTable(tables[1]);
+  var hGames = {}, aGames = {};
+  var rows = tables[2].match(/<tr[^>]*>([\s\S]*?)<\/tr>/gi) || [];
+  for (var r = 0; r < rows.length; r++) {
+    var cols = rows[r].match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+    if (cols.length < 4) continue;
+    var hRaw = cols[1].replace(/<[^>]*>/g, '').trim();
+    var sRaw = cols[2].replace(/<[^>]*>/g, '').trim();
+    var aRaw = cols[3].replace(/<[^>]*>/g, '').trim();
+    if (hRaw.indexOf('/') !== -1 || aRaw.indexOf('/') !== -1) continue; // Doppel
+    var sm = sRaw.match(/(\d+)\s*-\s*(\d+)/);
+    if (!sm || (parseInt(sm[1], 10) === 0 && parseInt(sm[2], 10) === 0)) continue; // nicht gespielt
+    var hn = (hRaw.match(/^(.*?)\s*\(/) || [null, hRaw])[1].trim().toUpperCase();
+    var an = (aRaw.match(/^(.*?)\s*\(/) || [null, aRaw])[1].trim().toUpperCase();
+    if (hn && hn !== 'INCONNU') hGames[hn] = (hGames[hn] || 0) + 1;
+    if (an && an !== 'INCONNU') aGames[an] = (aGames[an] || 0) + 1;
+  }
+  return { hp: hp, ap: ap, hg: hGames, ag: aGames };
+}
+
+function fetchClubPointsGAS(clubCode) {
+  var map = {};
+  try {
+    var res = UrlFetchApp.fetch('https://data.aftt.be/ranking/clubs.php?indice=' + encodeURIComponent(clubCode), { 'muteHttpExceptions': true });
+    if (res.getResponseCode() !== 200) return map;
+    var rows = res.getContentText().match(/<tr data-listing-row[\s\S]*?<\/tr>/gi) || [];
+    for (var i = 0; i < rows.length; i++) {
+      var cm = rows[i].match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+      var cols = [];
+      for (var c = 0; c < cm.length; c++) cols.push(cm[c].replace(/<[^>]*>/g, '').trim());
+      if (cols.length < 6) continue;
+      var nm = cols[1].replace(/Licence\s*\d+/i, '').trim();
+      map[normNameKeyGAS(nm)] = { pts: cols[5], ptsNum: parseFloat(cols[5].replace(/\s+/g, '').replace(',', '.')) || 0, ranking: cleanRankingGAS(cols[2]) };
+    }
+  } catch (e) {
+    Logger.log('Club-Punkte ' + clubCode + ' nicht lesbar: ' + e.message);
+  }
+  return map;
+}
+
+function updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek) {
+  // 1. Alle gespielten Begegnungen in den Astoria-Divisionen sammeln
+  var allMatches = []; // {week, matchId, home, away, isDamen}
+  var nextOpps = {};
+  for (var wk in weeksMap) {
+    var w = parseInt(wk, 10);
+    var teams = weeksMap[wk] || [];
+    for (var t = 0; t < teams.length; t++) {
+      var tm = teams[t];
+      var isDamen = tm.letter === 'Damen';
+      var ms = tm.matches || [];
+      for (var m = 0; m < ms.length; m++) {
+        var mt = ms[m];
+        if (w === nextWeek && mt.isAstoriaMatch) {
+          var isH = mt.home.toLowerCase().indexOf('astoria') !== -1;
+          nextOpps[isH ? mt.away : mt.home] = true;
+        }
+        if (w > currentWeek || !mt.matchId || !mt.score || mt.score === '-') continue;
+        allMatches.push({ week: w, matchId: mt.matchId, home: mt.home, away: mt.away, isDamen: isDamen });
+      }
+    }
+  }
+
+  // 2. Cache der bereits gelesenen Spielberichte laden
+  var cache = {};
+  var cFiles = DriveApp.getFilesByName('opponent_match_cache.json');
+  if (cFiles.hasNext()) {
+    try { cache = JSON.parse(cFiles.next().getBlob().getDataAsString()) || {}; } catch (e) { cache = {}; }
+  }
+
+  // 3. Fehlende Spielberichte nachladen (zuerst die der nächsten Gegner)
+  allMatches.sort(function(a, b) {
+    var pa = (nextOpps[a.home] || nextOpps[a.away]) ? 0 : 1;
+    var pb = (nextOpps[b.home] || nextOpps[b.away]) ? 0 : 1;
+    return pa - pb || b.week - a.week;
+  });
+  var fetched = 0;
+  for (var i = 0; i < allMatches.length && fetched < OPP_MAX_NEW_SHEETS_PER_RUN; i++) {
+    var am = allMatches[i];
+    if (cache[am.matchId]) continue;
+    try {
+      var res = UrlFetchApp.fetch('https://data.aftt.be/interclubs/match.php', { 'method': 'post', 'payload': { 'match_id': am.matchId }, 'muteHttpExceptions': true });
+      fetched++;
+      if (res.getResponseCode() !== 200) continue;
+      var sheetHtml = res.getContentText();
+      if (/t[ée]l[ée]chargements automatiques/i.test(sheetHtml)) {
+        Logger.log('AFTT hat weitere Abrufe vorübergehend gesperrt - Rest beim nächsten Lauf.');
+        break;
+      }
+      var parsed = parseOpponentSheetGAS(sheetHtml);
+      if (parsed && (parsed.hp.length > 0 || parsed.ap.length > 0)) cache[am.matchId] = parsed;
+      Utilities.sleep(OPP_FETCH_PAUSE_MS);
+    } catch (e) {
+      Logger.log('Gegner-Spielbericht ' + am.matchId + ' nicht lesbar: ' + e.message);
+    }
+  }
+  saveJsonFile('opponent_match_cache.json', JSON.stringify(cache));
+  Logger.log('Gegner-Spielberichte: ' + fetched + ' neu geladen, ' + Object.keys(cache).length + ' im Cache');
+
+  // 4. Pro Team aggregieren
+  var agg = {}; // teamName -> playerName -> stats
+  var lastWeekSeen = {};
+  for (var j = 0; j < allMatches.length; j++) {
+    var mm = allMatches[j];
+    var sheet = cache[mm.matchId];
+    if (!sheet) continue;
+    var sides = [[mm.home, sheet.hp, sheet.hg], [mm.away, sheet.ap, sheet.ag]];
+    for (var sd = 0; sd < 2; sd++) {
+      var teamName = sides[sd][0];
+      if (teamName.toLowerCase().indexOf('astoria') !== -1) continue;
+      if (!agg[teamName]) agg[teamName] = {};
+      var roster = sides[sd][1] || [];
+      var gamesMap = sides[sd][2] || {};
+      for (var rp = 0; rp < roster.length; rp++) {
+        var pl = roster[rp];
+        if (!pl.name || pl.name === 'INCONNU' || pl.name.indexOf('/') !== -1) continue;
+        var st = agg[teamName][pl.name] || { name: pl.name, ranking: pl.ranking, appearances: 0, totalMatches: 0, wins: 0 };
+        st.appearances++;
+        st.totalMatches += gamesMap[pl.name] !== undefined ? gamesMap[pl.name] : (mm.isDamen ? 3 : 4);
+        st.wins += pl.wins || 0;
+        var key = teamName + '|' + pl.name;
+        if (!lastWeekSeen[key] || mm.week >= lastWeekSeen[key]) { st.ranking = pl.ranking || st.ranking; lastWeekSeen[key] = mm.week; }
+        agg[teamName][pl.name] = st;
+      }
+    }
+  }
+
+  // 5. Aktuelle AFTT-Punkte für die nächsten Gegner holen
+  var clubPts = {};
+  for (var opp in nextOpps) {
+    var code = TEAM_CLUB_CODES[clubBaseNameGAS(opp)];
+    if (code && !clubPts[code]) { clubPts[code] = fetchClubPointsGAS(code); Utilities.sleep(OPP_FETCH_PAUSE_MS); }
+  }
+
+  var out = {};
+  for (var team in agg) {
+    var code2 = TEAM_CLUB_CODES[clubBaseNameGAS(team)];
+    var ptsMap = code2 ? clubPts[code2] : null;
+    var list = [];
+    for (var pn in agg[team]) {
+      var s = agg[team][pn];
+      var pInfo = ptsMap ? ptsMap[normNameKeyGAS(pn)] : null;
+      var pct = s.totalMatches > 0 ? Math.round(s.wins / s.totalMatches * 100) : 0;
+      list.push({
+        name: s.name,
+        ranking: (pInfo && pInfo.ranking) || s.ranking || 'NC',
+        rankingPoints: pInfo ? pInfo.pts : '-',
+        rankingPointsNum: pInfo ? pInfo.ptsNum : 0,
+        appearances: s.appearances,
+        totalMatches: s.totalMatches,
+        wins: s.wins,
+        winRate: s.wins + '/' + s.totalMatches,
+        percentage: pct + '%'
+      });
+    }
+    list.sort(function(a, b) { return b.appearances - a.appearances || b.wins - a.wins; });
+    out[team] = list;
+  }
+  return out;
+}
+
+function findStandingGAS(currentTeams, letter, oppShort) {
+  if (!currentTeams || !oppShort) return null;
+  var team = null;
+  for (var i = 0; i < currentTeams.length; i++) if (currentTeams[i].letter === letter) team = currentTeams[i];
+  if (!team || !team.standings) return null;
+  var lm = oppShort.trim().match(/\s+([A-Z])$/i);
+  var oLetter = lm ? lm[1].toUpperCase() : '';
+  var base = clubBaseNameGAS(oppShort).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!base) return null;
+  for (var s = 0; s < team.standings.length; s++) {
+    var st = team.standings[s];
+    var sName = st.team.trim();
+    var sl = sName.match(/\s+([A-Z])$/i);
+    if (oLetter && sl && sl[1].toUpperCase() !== oLetter) continue;
+    if (sName.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(base) !== -1) return st;
+  }
+  return null;
+}
+function updatePreviewDataGAS(currentWeek, currentTeams, weekRawSections, weeksMap) {
   var nextWeek = currentWeek + 1;
   var prevFiles = DriveApp.getFilesByName('preview_data.json');
   var pData = { currentWeek: currentWeek, nextWeek: nextWeek, previews: {}, opponents: {} };
@@ -384,6 +629,28 @@ function updatePreviewDataGAS(currentWeek, currentTeams, weekRawSections) {
   pData.lastUpdated = new Date().toISOString();
   if (!pData.previews) pData.previews = {};
   if (!pData.opponents) pData.opponents = {};
+
+  // Gegner-Kader aus den Spielberichten aller Gegner neu berechnen (Einsätze & Siege für ihr Team)
+  try {
+    var freshOpp = updateOpponentRostersGAS(weeksMap || {}, currentWeek, nextWeek);
+    for (var oKey in freshOpp) {
+      var oldList = pData.opponents[oKey] || [];
+      var newList = freshOpp[oKey];
+      // Bekannte Punkte behalten, falls für diesen Gegner diesmal keine Vereinsliste geladen wurde
+      for (var nl = 0; nl < newList.length; nl++) {
+        if (newList[nl].rankingPoints !== '-') continue;
+        for (var ol = 0; ol < oldList.length; ol++) {
+          if (oldList[ol].name === newList[nl].name && oldList[ol].rankingPoints && oldList[ol].rankingPoints !== '-') {
+            newList[nl].rankingPoints = oldList[ol].rankingPoints;
+            newList[nl].rankingPointsNum = oldList[ol].rankingPointsNum || 0;
+          }
+        }
+      }
+      pData.opponents[oKey] = newList;
+    }
+  } catch (oppErr) {
+    Logger.log('Fehler beim Gegner-Kader-Update: ' + oppErr.message);
+  }
 
   var nextSections = weekRawSections[nextWeek] || [];
   if (nextSections.length === 0 && nextWeek <= 22) {
@@ -442,7 +709,7 @@ function updatePreviewDataGAS(currentWeek, currentTeams, weekRawSections) {
         shortOpponent: oppShort,
         isAstoriaHome: isHome,
         fixtureText: home + ' vs. ' + away + ' (' + (isHome ? 'Heimspiel' : 'Auswärts') + ')',
-        opponentStanding: null,
+        opponentStanding: findStandingGAS(currentTeams, letter, oppShort),
         players: oppPlayers
       };
     }
@@ -834,6 +1101,15 @@ function parseFicheWeeklyPointsGAS(html) {
   var damenDetails = {};
   var tournamentDetails = [];
 
+  // Offizielle Basispunkte der Saison + Bonuspunkte direkt von der Spielerfiche lesen
+  var basePointsNum = null;
+  var bonusPointsNum = 0;
+  var baseM = html.match(/Points de base<\/span>\s*<span class="profile-metric-value">([\d\s.,-]+)<\/span>/i);
+  if (baseM) basePointsNum = parseFloat(baseM[1].replace(/\s+/g, '').replace(',', '.'));
+  var bonusM = html.match(/Points bonus<\/span>\s*<span class="profile-metric-value">([\d\s.,-]+)<\/span>/i);
+  if (bonusM) bonusPointsNum = parseFloat(bonusM[1].replace(/\s+/g, '').replace(',', '.')) || 0;
+  if (basePointsNum !== null && isNaN(basePointsNum)) basePointsNum = null;
+
   var days = html.split(/<div class="day-result-header/i).slice(1);
   var seasonPointsNum = 0;
   var seasonHerrenPointsNum = 0;
@@ -860,8 +1136,9 @@ function parseFicheWeeklyPointsGAS(html) {
     }
     ptsVal = Math.round(ptsVal * 10) / 10;
 
-    var isDamen = /LgD|RD|Dames/i.test(header);
     var isHerrenInterclub = /\b(?:LgH|RH)0?(\d{1,2})\/\d+/i.test(header);
+    // Nur echte Damen-Interclub-Codes (LgD07/… bzw. RD07/…), damit Vereinsnamen mit "rd" nicht falsch erkannt werden
+    var isDamen = !isHerrenInterclub && (/\b(?:LgD|RD)0?\d{1,2}\/\d+/i.test(header) || /\bDames\b.*\bInterclub/i.test(header));
 
     var weekNum = null;
     var codeMatch = header.match(/\b(?:LgH|RH|LgD|RD)0?(\d{1,2})\/\d+/i);
@@ -954,7 +1231,9 @@ function parseFicheWeeklyPointsGAS(html) {
     seasonHerrenPointsNum: Math.round(seasonHerrenPointsNum * 10) / 10,
     seasonDamenPointsNum: Math.round(seasonDamenPointsNum * 10) / 10,
     seasonTournamentsPointsNum: Math.round(seasonTournamentPointsNum * 10) / 10,
-    tournaments: tournamentDetails
+    tournaments: tournamentDetails,
+    basePointsNum: basePointsNum,
+    bonusPointsNum: bonusPointsNum
   };
 }
 
@@ -1004,6 +1283,20 @@ function updateAfttRatingsGAS() {
     }
   }
 
+  // Vorherige Daten laden: falls eine Fiche einmal nicht lesbar ist (z. B. AFTT-Sperre), bleiben die alten Werte erhalten
+  var prevByLicence = {};
+  try {
+    var prevFiles = DriveApp.getFilesByName('aftt_ratings_data.json');
+    if (prevFiles.hasNext()) {
+      var prevJson = JSON.parse(prevFiles.next().getBlob().getDataAsString());
+      var prevPlayers = (prevJson && prevJson.players) || [];
+      for (var pp = 0; pp < prevPlayers.length; pp++) {
+        if (prevPlayers[pp].licence) prevByLicence[prevPlayers[pp].licence] = prevPlayers[pp];
+      }
+    }
+  } catch (prevErr) {}
+  var ficheKeys = ['weeklyPoints', 'weeklyDamenPoints', 'weeklyTotalPoints', 'weeklyDetails', 'weeklyDamenDetails', 'seasonPointsNum', 'seasonPoints', 'seasonHerrenPointsNum', 'seasonDamenPointsNum', 'seasonTournamentsPointsNum', 'tournaments', 'basePointsNum', 'bonusPointsNum'];
+
   var activeCount = 0;
   for (var pIdx = 0; pIdx < players.length; pIdx++) {
     var p = players[pIdx];
@@ -1013,8 +1306,17 @@ function updateAfttRatingsGAS() {
         var fRes = UrlFetchApp.fetch('https://data.aftt.be/tools/fiche.php?licenceID=' + p.licence, {
           'muteHttpExceptions': true
         });
-        if (fRes.getResponseCode() === 200) {
-          var fHtml = fRes.getContentText();
+        var fHtmlRaw = fRes.getResponseCode() === 200 ? fRes.getContentText() : '';
+        var ficheOk = fHtmlRaw && fHtmlRaw.indexOf('day-result-header') !== -1 && !/t[ée]l[ée]chargements automatiques/i.test(fHtmlRaw);
+        if (!ficheOk && prevByLicence[p.licence]) {
+          var prevP = prevByLicence[p.licence];
+          for (var fk = 0; fk < ficheKeys.length; fk++) {
+            if (prevP[ficheKeys[fk]] !== undefined) p[ficheKeys[fk]] = prevP[ficheKeys[fk]];
+          }
+          Logger.log('Fiche ' + p.licence + ' nicht lesbar - vorherige Werte behalten');
+        }
+        if (ficheOk) {
+          var fHtml = fHtmlRaw;
           var parsed = parseFicheWeeklyPointsGAS(fHtml);
           p.weeklyPoints = parsed.herren;
           p.weeklyDamenPoints = parsed.damen;
@@ -1027,8 +1329,12 @@ function updateAfttRatingsGAS() {
           p.seasonDamenPointsNum = parsed.seasonDamenPointsNum;
           p.seasonTournamentsPointsNum = parsed.seasonTournamentsPointsNum || 0;
           p.tournaments = parsed.tournaments || [];
+          if (parsed.basePointsNum !== null && parsed.basePointsNum !== undefined) {
+            p.basePointsNum = parsed.basePointsNum;
+            p.bonusPointsNum = parsed.bonusPointsNum || 0;
+          }
         }
-        Utilities.sleep(300);
+        Utilities.sleep(800);
       } catch (e) {
         Logger.log('Fehler bei Fiche ' + p.licence + ': ' + e.message);
       }
@@ -1092,7 +1398,14 @@ function updateAfttRatingsGAS() {
     }
     var tPts = pm.seasonTournamentsPointsNum || 0;
     var official = pm.rankingPointsNum || 0;
-    var start = Math.round((official - sum1to6 - tPts) * 100) / 100;
+    var start;
+    if (pm.basePointsNum !== undefined && pm.basePointsNum !== null) {
+      // Exakt: Basispunkte laut AFTT-Fiche + Bonus. Gesamt = Basis + alle Spieltage + alle Turniere.
+      start = Math.round((pm.basePointsNum + (pm.bonusPointsNum || 0)) * 100) / 100;
+    } else {
+      // Fallback (Fiche nicht lesbar): Schätzung über die offiziellen Monatspunkte
+      start = Math.round((official - sum1to6 - tPts) * 100) / 100;
+    }
     pm.startPoints = start;
     pm.officialAfttPointsNum = official;
     pm.officialAfttPoints = pm.rankingPoints;
@@ -1110,6 +1423,7 @@ function updateAfttRatingsGAS() {
 
   var outputData = {
     title: "AFTT Ranglistenpunkte TTC Astoria Kelmis",
+    dataVersion: 2,
     clubCode: CLUB_CODE,
     season: "2026/2027",
     lastUpdated: new Date().toISOString(),
