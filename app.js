@@ -3234,6 +3234,14 @@ function renderGameStatCells(stats) {
   return `<td class="col-games">${stats.won}:${stats.lost}</td><td class="col-gamediff ${cls}">${diffTxt}</td>`;
 }
 
+// "Patrick Fassbaender" -> "Patrick Fas." (für schmale Namensspalte am Handy)
+function shortPlayerName(name) {
+  const { first, last } = splitDisplayName(name);
+  if (!last) return escapeHtml(first);
+  const lastShort = last.length > 4 ? `${last.slice(0, 3)}.` : last;
+  return escapeHtml(`${first} ${lastShort}`);
+}
+
 // "Astoria C, Astoria B, Astoria E" -> "B, C, E" (Damen bleibt "Damen")
 function teamLettersLabel(teams) {
   const order = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Damen'];
@@ -3439,8 +3447,8 @@ function renderPreviewPlayersTable() {
 
     tr.innerHTML = `
       <td class="col-rank">${idx + 1}</td>
-      <td class="col-team"><strong>${toDisplayName(player.name)}</strong></td>
-      <td><span class="ranking-badge ${rankClass}">${player.ranking}</span></td>
+      <td class="col-team" title="${escapeHtml(toDisplayName(player.name))}"><strong><span class="pv-name-full">${toDisplayName(player.name)}</span><span class="pv-name-short">${shortPlayerName(player.name)}</span></strong></td>
+      <td class="col-pv-class"><span class="ranking-badge ${rankClass}">${player.ranking}</span></td>
       <td class="col-ranking-pts"><strong class="ranking-pts-badge">${displayPts}</strong></td>
       <td>${player.appearances}</td>
       <td>${player.totalMatches}</td>

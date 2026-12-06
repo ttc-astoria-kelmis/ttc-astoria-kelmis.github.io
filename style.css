@@ -3770,51 +3770,83 @@ body {
 
 /* Handy: # und Mannschaft links fix, Pkt rechts fix, Rest seitlich scrollbar */
 @media (max-width: 680px) {
-  .standings-table {
+  #standingsTable {
     min-width: 520px;
   }
-  .standings-table .col-rank,
-  .standings-table .col-team,
-  .standings-table .col-pts {
+  #standingsTable .col-rank,
+  #standingsTable .col-team,
+  #standingsTable .col-pts {
     position: sticky;
     z-index: 2;
     background: #fff;
   }
-  .standings-table th.col-rank,
-  .standings-table th.col-team,
-  .standings-table th.col-pts {
+  #standingsTable th.col-rank,
+  #standingsTable th.col-team,
+  #standingsTable th.col-pts {
     background: #f8fafc;
     z-index: 3;
   }
-  .standings-table .col-rank {
+  #standingsTable .col-rank {
     left: 0;
     width: 28px;
     min-width: 28px;
   }
-  .standings-table .col-team {
+  #standingsTable .col-team {
     left: 28px;
     width: 128px;
     min-width: 128px;
     max-width: 128px;
     box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.25);
   }
-  .standings-table .col-pts {
+  #standingsTable .col-pts {
     right: 0;
     box-shadow: -4px 0 6px -4px rgba(15, 23, 42, 0.25);
   }
-  .standings-table .row-astoria td.col-rank,
-  .standings-table .row-astoria td.col-team,
-  .standings-table .row-astoria td.col-pts {
+  #standingsTable .row-astoria td.col-rank,
+  #standingsTable .row-astoria td.col-team,
+  #standingsTable .row-astoria td.col-pts {
     background: var(--astoria-row-bg);
   }
   /* Flex würde das Fixieren verhindern: Stern inline statt per Flexbox */
-  .standings-table .row-astoria .col-team {
+  #standingsTable .row-astoria .col-team {
     display: table-cell;
   }
-  .standings-table .row-astoria .col-team::before {
+  #standingsTable .row-astoria .col-team::before {
     margin-right: 4px;
   }
 }
 
 /* Interclub: Teams nur als Buchstaben, immer einzeilig */
 .team-pill-item { white-space: nowrap; }
+
+/* Spieltagsvorschau: volle Namen am PC, am Handy "Vorname Nac." */
+.preview-players-table .pv-name-short { display: none; }
+@media (max-width: 680px) {
+  .preview-players-table .pv-name-full { display: none; }
+  .preview-players-table .pv-name-short { display: inline; }
+  .preview-players-table { min-width: 600px; }
+  .preview-players-table .col-rank,
+  .preview-players-table .col-team,
+  .preview-players-table .col-pv-class {
+    position: sticky;
+    z-index: 2;
+    background: #fff;
+  }
+  .preview-players-table th.col-rank,
+  .preview-players-table th.col-team,
+  .preview-players-table th.col-pv-class {
+    background: #f8fafc;
+    z-index: 3;
+  }
+  .preview-players-table .col-rank { left: 0; width: 26px; min-width: 26px; max-width: 26px; }
+  .preview-players-table .col-team {
+    left: 26px;
+    width: 104px; min-width: 104px; max-width: 104px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .preview-players-table .col-pv-class {
+    left: 130px;
+    width: 46px; min-width: 46px;
+    box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.25);
+  }
+}
