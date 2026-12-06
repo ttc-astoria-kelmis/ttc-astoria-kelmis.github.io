@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a365d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TTC Astoria">
+  <title>TTC Astoria Kelmis - Tabellen</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="logo-wrapper">
+          <img src="logo.png" alt="TTC Astoria Kelmis Logo" class="club-logo">
+        </div>
+        <div class="header-text">
+          <h1 class="club-title">TTC Astoria Kelmis</h1>
+          <span class="club-subtitle">Interclubs · Offizielle Tabellen & Spieltage</span>
+        </div>
+        <div class="header-actions">
+          <button id="refreshBtn" class="icon-btn" title="Daten aktualisieren" aria-label="Aktualisieren">
+            <svg class="refresh-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="intro-section">
+        <div class="intro-title-wrap">
+          <h2 id="sectionMainTitle">Mannschaften & Tabellen</h2>
+        </div>
+        <p id="sectionMainDesc" style="display: none;"></p>
+      </div>
+
+      <!-- Mode Switcher Tabs (Tabellen vs Vorschau vs Interclub vs Spielberichte) -->
+      <div class="view-mode-bar" role="tablist">
+        <button id="modeTabellenBtn" class="mode-tab-btn active" role="tab" aria-selected="true">
+          <span class="mode-icon">🏆</span>
+          <span class="mode-label">Tabellen</span>
+        </button>
+        <button id="modeVorschauBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">🔍</span>
+          <span class="mode-label">Vorschau Spieltage</span>
+        </button>
+        <button id="modeCalculatorBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">🧮</span>
+          <div class="mode-text-stacked">
+            <span class="mode-label">Punkte-Rechner</span>
+            <span class="mode-tag mode-tag-purple">AFTT</span>
+          </div>
+        </button>
+        <button id="modeAfttRatingsBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">🎖️</span>
+          <div class="mode-text-stacked">
+            <span class="mode-label">Ranglistenpunkte</span>
+            <span class="mode-tag mode-tag-emerald">AFTT</span>
+          </div>
+        </button>
+        <button id="modeBerichteBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">📋</span>
+          <div class="mode-text-stacked">
+            <span class="mode-label">Spielberichte</span>
+            <span class="mode-tag mode-tag-blue">Detail</span>
+          </div>
+        </button>
+        <button id="modeInterclubBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">🥇</span>
+          <div class="mode-text-stacked">
+            <span class="mode-label">Interclub</span>
+            <span class="mode-tag mode-tag-gold">Verein</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Teams Container (Visible in Tabellen & Vorschau) -->
+      <div id="teamsContainer">
+        <!-- Herren Section -->
+        <section class="teams-section">
+          <div class="category-header">
+            <div class="category-title-wrap">
+              <span class="category-icon">🏓</span>
+              <h3 class="category-title">Herren</h3>
+            </div>
+            <span class="category-badge">6 Mannschaften</span>
+          </div>
+
+          <!-- 6 Herren Team Buttons Grid -->
+          <div class="teams-grid" id="herrenGrid">
+            <button class="team-btn" data-team="A">
+              <div class="team-btn-badge">A</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria A</div>
+                <div class="team-btn-division">Série D - RegionIWB - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+
+            <button class="team-btn" data-team="B">
+              <div class="team-btn-badge">B</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria B</div>
+                <div class="team-btn-division">Division 3E - Prov. Liège - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+
+            <button class="team-btn" data-team="C">
+              <div class="team-btn-badge">C</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria C</div>
+                <div class="team-btn-division">Division 4D - Prov. Liège - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+
+            <button class="team-btn" data-team="D">
+              <div class="team-btn-badge">D</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria D</div>
+                <div class="team-btn-division">Division 5F - Prov. Liège - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+
+            <button class="team-btn" data-team="E">
+              <div class="team-btn-badge">E</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria E</div>
+                <div class="team-btn-division">Division 6J - Prov. Liège - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+
+            <button class="team-btn" data-team="F">
+              <div class="team-btn-badge">F</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria F</div>
+                <div class="team-btn-division">Division 6E - Prov. Liège - Hommes</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Trennlinie zwischen Herren und Damen -->
+        <div class="section-divider-container" role="separator">
+          <hr class="section-divider">
+          <span class="section-divider-pill">Damen</span>
+        </div>
+
+        <!-- Damen Section -->
+        <section class="teams-section">
+          <div class="category-header">
+            <div class="category-title-wrap">
+              <span class="category-icon category-icon-damen">⭐</span>
+              <h3 class="category-title">Damen</h3>
+            </div>
+            <span class="category-badge category-badge-damen">1 Mannschaft</span>
+          </div>
+
+          <div class="teams-grid dames-grid" id="damenGrid">
+            <button class="team-btn team-btn-damen" data-team="Damen">
+              <div class="team-btn-badge team-btn-badge-damen">♀</div>
+              <div class="team-btn-info">
+                <div class="team-btn-title">Tabelle Astoria Damen</div>
+                <div class="team-btn-division">Division 2A - Prov. Liège - Dames</div>
+              </div>
+              <div class="team-btn-arrow">→</div>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Interclub Meisterschaft Section (Visible in Interclub mode) -->
+      <section id="interclubContainer" class="interclub-container" style="display: none;">
+        <!-- Sub-Tab Switcher (Matrix vs Rangliste vs Differenz-Wertung) & Search -->
+        <div class="interclub-controls-bar">
+          <div class="interclub-subtabs" role="tablist">
+            <button id="subtabMatrixBtn" class="interclub-subtab-btn active" role="tab" aria-selected="true">
+              <span class="subtab-icon">📊</span>
+              <span>Spieltage 1–22</span>
+            </button>
+            <button id="subtabRankingBtn" class="interclub-subtab-btn" role="tab" aria-selected="false">
+              <span class="subtab-icon">🏆</span>
+              <span>Klassische Rangliste</span>
+            </button>
+            <button id="subtabDiffRankingBtn" class="interclub-subtab-btn" role="tab" aria-selected="false">
+              <span class="subtab-icon">⭐</span>
+              <span>Differenz-Wertung</span>
+            </button>
+          </div>
+
+          <div class="interclub-search-wrap">
+            <input type="text" id="interclubSearchInput" class="interclub-search-input" placeholder="🔍 Spieler suchen...">
+          </div>
+        </div>
+
+        <!-- View 1: Matrix View (Spieltage 1-22) -->
+        <div id="interclubMatrixView" class="interclub-view-pane active">
+          <div class="matrix-card">
+            <div class="matrix-card-header">
+              <h4 class="matrix-card-title">Punkte-Matrix (Spieltage 1–22)</h4>
+              <div class="matrix-header-actions">
+                <button type="button" class="matrix-nav-btn" onclick="scrollMatrixTo('interclub', 'start')" title="Zum Anfang scrollen">⏮ Spieltag 1</button>
+                <button type="button" class="matrix-nav-btn active-week" onclick="scrollMatrixTo('interclub', 'current')" title="Zu den aktuellen Spieltagen scrollen">⚡ Aktuell</button>
+                <button type="button" class="matrix-nav-btn" onclick="scrollMatrixTo('interclub', 'end')" title="Zum Ende scrollen">Spieltag 22 ⏭</button>
+                <span class="matrix-scroll-hint">👉 Horizontal scrollen</span>
+              </div>
+            </div>
+
+            <!-- Top Scrollbar for immediate horizontal scrolling on PC -->
+            <div class="matrix-top-scrollbar" id="interclubTopScrollbar" aria-hidden="true">
+              <div class="matrix-top-scrollbar-inner" id="interclubTopScrollbarInner"></div>
+            </div>
+
+            <div class="interclub-matrix-wrapper" id="interclubMatrixWrapper">
+              <table class="interclub-table matrix-table" id="matrixTable">
+                <thead>
+                  <tr id="matrixHeaderRow">
+                    <th class="col-sticky col-sticky-rank sortable" data-sort="rank" title="Sortieren"># <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky col-sticky-firstname sortable" data-sort="firstName" title="Nach Vorname sortieren">Vorname <span class="sort-icon">⇅</span></th>
+                    <th class="col-lastname sortable" data-sort="lastName" title="Nach Nachname sortieren">Nachname <span class="sort-icon">⇅</span></th>
+                    <th class="col-klass sortable" data-sort="ranking" title="Nach Klassierung sortieren">Klass. <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky col-sticky-pts sortable" data-sort="totalPoints" title="Nach Gesamtpunkten sortieren">Punkte <span class="sort-icon">⇅</span></th>
+                    <!-- Columns 1 to 22 populated dynamically -->
+                  </tr>
+                </thead>
+                <tbody id="matrixTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Floating Sticky Bottom Scrollbar on PC -->
+            <div class="matrix-floating-scrollbar" id="interclubFloatingScrollbar" aria-hidden="true">
+              <div class="matrix-floating-scrollbar-inner" id="interclubFloatingScrollbarInner"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: Rangliste View -->
+        <div id="interclubRankingView" class="interclub-view-pane" style="display: none;">
+          <div class="ranking-card">
+            <div class="ranking-card-header">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h4 class="ranking-card-title">Interclub-Rangliste</h4>
+                <span id="rankingTotalPlayersBadge" class="ranking-count-badge">33 Spieler</span>
+              </div>
+              <span class="matrix-scroll-hint">👉 Horizontal wischen</span>
+            </div>
+
+            <div class="table-container">
+              <table class="interclub-table ranking-table" id="rankingTable">
+                <thead>
+                  <tr>
+                    <th class="col-sticky-rank sortable" data-sort="rank">Platz <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky-player sortable" data-sort="name">Spieler <span class="sort-icon">⇅</span></th>
+                    <th class="sortable" data-sort="ranking">Klassierung <span class="sort-icon">⇅</span></th>
+                    <th>Mannschaften</th>
+                    <th class="sortable" data-sort="wins">Bilanz (S/G) <span class="sort-icon">⇅</span></th>
+                    <th class="sortable" data-sort="percentage">Quote <span class="sort-icon">⇅</span></th>
+                    <th class="col-pts sortable" data-sort="totalPoints">Punkte <span class="sort-icon">⇅</span></th>
+                  </tr>
+                </thead>
+                <tbody id="rankingTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 3: Differenz-Rangliste View -->
+        <div id="interclubDiffRankingView" class="interclub-view-pane" style="display: none;">
+          <!-- Rules Banner for Differenz-Wertung -->
+          <div class="diff-rules-banner">
+            <div class="diff-rules-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="diff-rules-icon">🎯</span>
+                <strong>Offizielle AFTT-Handicap-Wertung (Art. G.2.1):</strong>
+              </div>
+              <button id="openHandicapModalBtn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; cursor: pointer;">
+                <span>📊</span>
+                <span>Handicap-Tabelle anzeigen</span>
+              </button>
+            </div>
+            <div class="diff-rules-grid">
+              <div class="diff-rule-pill pos">
+                <span class="rule-title">Sieg vs. Höher</span>
+                <span class="rule-score">1 Pkt + Handicap</span>
+                <span class="rule-example">z.&thinsp;B. E2 vs. D2 = 1 + 3 = +4 Pkt, E2 vs. D4 = +3 Pkt</span>
+              </div>
+              <div class="diff-rule-pill neutral">
+                <span class="rule-title">Sieg vs. Gleich/Niedriger</span>
+                <span class="rule-score">+1 Punkt</span>
+                <span class="rule-example">ab -4 Handicap schwächer = 0 Pkt</span>
+              </div>
+              <div class="diff-rule-pill zero">
+                <span class="rule-title">Niederlage vs. Höher/Gleich</span>
+                <span class="rule-score">0 Punkte</span>
+                <span class="rule-example">kein Punktabzug</span>
+              </div>
+              <div class="diff-rule-pill neg">
+                <span class="rule-title">Niederlage vs. Niedriger</span>
+                <span class="rule-score">-Handicap Punkte</span>
+                <span class="rule-example">z.&thinsp;B. E2 verliert gegen E6 = -2 Pkt, E4 = -1 Pkt</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ranking-card">
+            <div class="ranking-card-header">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h4 class="ranking-card-title">Differenz-Rangliste (Klassen-Wertung)</h4>
+                <span id="diffRankingTotalPlayersBadge" class="ranking-count-badge">34 Spieler</span>
+              </div>
+              <span class="matrix-scroll-hint">👉 Horizontal wischen</span>
+            </div>
+
+            <div class="table-container">
+              <table class="interclub-table ranking-table" id="diffRankingTable">
+                <thead>
+                  <tr>
+                    <th class="col-sticky-rank sortable" data-sort="diffRank">Platz <span class="sort-icon">⇅</span></th>
+                    <th class="col-sticky-player sortable" data-sort="name">Spieler <span class="sort-icon">⇅</span></th>
+                    <th class="sortable" data-sort="ranking">Klassierung <span class="sort-icon">⇅</span></th>
+                    <th>Mannschaften</th>
+                    <th class="sortable" data-sort="wins">Bilanz (S/G) <span class="sort-icon">⇅</span></th>
+                    <th class="sortable" data-sort="percentage">Quote <span class="sort-icon">⇅</span></th>
+                    <th class="col-pts sortable active" data-sort="diffTotalPoints">Diff-Pkt <span class="sort-icon">▼</span></th>
+                    <th class="col-pts sortable" data-sort="totalPoints" title="Vergleich: Punkte nach klassischer Zählweise">Klassisch <span class="sort-icon">⇅</span></th>
+                  </tr>
+                </thead>
+                <tbody id="diffRankingTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AFTT Ranglistenpunkte Container -->
+      <section id="afttRatingsContainer" class="aftt-ratings-container" style="display: none;">
+        <!-- Matrix Card -->
+        <div class="matrix-card">
+          <div class="matrix-card-header">
+            <div>
+              <h4 class="matrix-card-title">AFTT Ranglistenpunkte & Spieltags-Entwicklung</h4>
+            </div>
+            <div class="matrix-header-actions">
+              <button type="button" class="matrix-nav-btn" onclick="scrollMatrixTo('aftt', 'start')" title="Zum Anfang scrollen">⏮ Spieltag 1</button>
+              <button type="button" class="matrix-nav-btn active-week" onclick="scrollMatrixTo('aftt', 'current')" title="Zu den aktuellen Spieltagen scrollen">⚡ Aktuell</button>
+              <button type="button" class="matrix-nav-btn" onclick="scrollMatrixTo('aftt', 'end')" title="Zum Ende scrollen">Spieltag 22 ⏭</button>
+              <span class="matrix-scroll-hint">👉 Horizontal scrollen</span>
+              <span class="matrix-td-hint" title="Saison TD: Alle Saisonpunkte inkl. Damenliga und Turniere">ℹ️ <strong>Saison TD:</strong> Alle Saisonpunkte inkl. Damenliga und Turniere</span>
+            </div>
+          </div>
+
+          <!-- Top Scrollbar for immediate horizontal scrolling on PC -->
+          <div class="matrix-top-scrollbar" id="afttTopScrollbar" aria-hidden="true">
+            <div class="matrix-top-scrollbar-inner" id="afttTopScrollbarInner"></div>
+          </div>
+
+          <div class="interclub-matrix-wrapper" id="afttMatrixWrapper">
+            <table class="interclub-table aftt-matrix-table" id="afttMatrixTable">
+              <thead>
+                <tr id="afttHeaderRow">
+                  <th class="col-sticky col-sticky-rank sortable" data-sort="rank"># <span class="sort-icon">⇅</span></th>
+                  <th class="col-sticky col-sticky-firstname sortable" data-sort="firstName" title="Nach Vorname sortieren">Vorname <span class="sort-icon">⇅</span></th>
+                  <th class="col-lastname sortable" data-sort="lastName" title="Nach Nachname sortieren">Nachname <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" data-sort="ranking">Klass. <span class="sort-icon">⇅</span></th>
+                  <th class="col-aftt-pts sortable active" data-sort="points" title="Offizielle Gesamtranglistenpunkte (AFTT)">Gesamt <span class="sort-icon">▼</span></th>
+                  <th class="col-season sortable" data-sort="seasonTd" title="Saison TD: Alle Saisonpunkte inkl. Damenliga und Turniere">Saison TD <span class="sort-icon">⇅</span></th>
+                  <th class="col-season sortable" data-sort="season" title="Saison: Summe nur aus den Einzelspieltagen der normalen Herren-/Gemischtliga (Astoria A-F)">Saison <span class="sort-icon">⇅</span></th>
+                  <th class="sortable col-crown" data-sort="dayWins" title="Anzahl der Spieltage als punkthöchster Spieler in Astoria A-F">👑 Siege <span class="sort-icon">⇅</span></th>
+                  <!-- Dynamic weeks 1-22 injected by JS -->
+                </tr>
+              </thead>
+              <tbody id="afttTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Floating Sticky Bottom Scrollbar on PC -->
+          <div class="matrix-floating-scrollbar" id="afttFloatingScrollbar" aria-hidden="true">
+            <div class="matrix-floating-scrollbar-inner" id="afttFloatingScrollbarInner"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Spielberichte Container (Detaillierte Spielberichte aller Astoria-Teams) -->
+      <section id="berichteContainer" class="berichte-container" style="display: none;">
+        <!-- Toolbar & Week Selector -->
+        <div class="berichte-toolbar-card">
+          <div class="berichte-toolbar-left">
+            <div class="berichte-week-select-wrap">
+              <label for="berichteWeekSelect" class="berichte-label">📅 Spieltag:</label>
+              <select id="berichteWeekSelect" class="berichte-week-select" aria-label="Spieltag auswählen">
+                <!-- Dynamically populated 1-22 -->
+              </select>
+            </div>
+            <div class="berichte-quick-stats" id="berichteQuickStats">
+              <!-- Dynamically populated summary stats -->
+            </div>
+          </div>
+          <div class="berichte-toolbar-right">
+            <button id="copyAiPromptBtn" class="btn btn-ai-copy" title="Vollständige Spielberichte aller Mannschaften mit allen Einzelergebnissen und Sätzen in die Zwischenablage kopieren">
+              <span class="ai-btn-icon">📋</span>
+              <span class="ai-btn-text">Spielberichte in Zwischenablage kopieren</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Copy Feedback Notification Toast -->
+        <div id="aiCopyToast" class="ai-copy-toast" style="display: none;">
+          <span class="ai-toast-icon">✅</span>
+          <div class="ai-toast-text">
+            <strong>Spielberichte in die Zwischenablage kopiert!</strong>
+            <span>Bereit zum Einfügen in Textdokumente oder eine KI.</span>
+          </div>
+        </div>
+
+        <!-- Cards List for each team (Astoria A..F, Damen) -->
+        <div id="berichteCardsList" class="berichte-cards-list">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- AFTT Punkte-Rechner Section -->
+      <section id="calculatorContainer" class="calculator-container" style="display: none;">
+        <!-- Team Selector Pills (Astoria A-F, Damen) -->
+        <div class="calc-team-pills-bar" role="tablist">
+          <button class="calc-team-pill active" data-team="A">Astoria A</button>
+          <button class="calc-team-pill" data-team="B">Astoria B</button>
+          <button class="calc-team-pill" data-team="C">Astoria C</button>
+          <button class="calc-team-pill" data-team="D">Astoria D</button>
+          <button class="calc-team-pill" data-team="E">Astoria E</button>
+          <button class="calc-team-pill" data-team="F">Astoria F</button>
+          <button class="calc-team-pill" data-team="Damen">Astoria Damen</button>
+        </div>
+
+        <!-- Fixture & Spieltag Toolbar Card -->
+        <div class="calc-toolbar-card">
+          <div class="calc-toolbar-top">
+            <div class="calc-week-select-wrap">
+              <label for="calcWeekSelect" class="calc-toolbar-label">📅 Spieltag:</label>
+              <select id="calcWeekSelect" class="calc-week-select">
+                <!-- Dynamically populated 1 to 22 -->
+              </select>
+            </div>
+            <div id="calcFixtureBadge" class="calc-fixture-badge">
+              <!-- e.g. Astoria A vs. Mickey A (Heimspiel) -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Eigener Spieler Selection Card -->
+        <div class="calc-card">
+          <div class="calc-card-header">
+            <div class="calc-card-icon">👤</div>
+            <div>
+              <h3 class="calc-card-title">Eigener Spieler (TTC Astoria Kelmis)</h3>
+            </div>
+          </div>
+          <div class="calc-field-wrap">
+            <label for="calcMyPlayerSelect" class="calc-input-label">Spieler auswählen:</label>
+            <select id="calcMyPlayerSelect" class="calc-select">
+              <!-- Dynamically populated -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Die 4 Einzelmatches gegen den Gegner -->
+        <div class="calc-card">
+          <div class="calc-card-header">
+            <div class="calc-card-icon">⚔️</div>
+            <div>
+              <h3 class="calc-card-title" id="calcMatchesSectionTitle">Die 4 Einzelbegegnungen gegen [Gegner]</h3>
+            </div>
+          </div>
+
+          <div id="calcMatchesList" class="calc-matches-list">
+            <!-- 4 Match rows populated dynamically -->
+          </div>
+
+          <div class="calc-actions-bar">
+            <button id="calculatePointsBtn" class="btn btn-primary calc-calc-btn">
+              <span>🧮 Punkte berechnen</span>
+            </button>
+            <button id="resetCalculatorBtn" class="btn btn-outline calc-reset-btn">
+              <span>🔄 Zurücksetzen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ergebnis Box (Bilanzergebnis) -->
+        <div id="calcResultBox" class="calc-result-box" style="display: none;">
+          <div class="calc-result-header">
+            <div class="calc-result-badge-wrap">
+              <span class="calc-result-badge-label">Ergebnis dieses Spieltags</span>
+              <div id="calcTotalDelta" class="calc-total-delta positive">+0,00 Pkt.</div>
+            </div>
+            <div class="calc-result-summary-text">
+              <div id="calcSummaryStats" class="calc-summary-stats">4 Matches · 0 Siege · 0 Niederlagen</div>
+              <div id="calcRatingProgression" class="calc-rating-progression">
+                <span>Ausgangspunkte: <strong id="calcBeforePts">0,00</strong></span>
+                <span class="calc-arrow">➔</span>
+                <span>Neue geschätzte Punkte: <strong id="calcAfterPts">0,00</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-breakdown-card">
+            <h4 class="calc-breakdown-title">Detailübersicht der 4 Einzel</h4>
+            <div class="calc-table-responsive">
+              <table class="calc-breakdown-table">
+                <thead>
+                  <tr>
+                    <th>Match</th>
+                    <th>Gegner</th>
+                    <th>Klasse / Punkte</th>
+                    <th>Einstufung</th>
+                    <th>Ergebnis</th>
+                    <th class="text-end">Punkte</th>
+                  </tr>
+                </thead>
+                <tbody id="calcBreakdownTbody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="calc-disclaimer-box">
+            💡 <strong>Offizielle AFTT-Berechnung:</strong> Entspricht exakt der Formel von <a href="https://data.aftt.be/tools/calculette.php" target="_blank" rel="noopener">data.aftt.be/tools/calculette.php</a>. Bei Interclubs gilt Koeffizient 1,00 und ein Verlustfaktor von 0,80 (bei Niederlagen wird nur 80% des gegnerischen Gewinnwerts abgezogen).
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Info Footer / Link -->
+      <footer class="app-footer">
+        <div class="footer-links">
+          <span>TTC Astoria Kelmis (Club-Code: L296)</span>
+          <span>·</span>
+          <a href="https://data.aftt.be/interclubs/rankings_division.php" target="_blank" rel="noopener">AFTT Data Quelle</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal / Popup Window -->
+  <div id="tableModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge" id="modalBadge">Astoria A</span>
+          <h2 id="modalTitle" class="modal-title">Tabelle Astoria A</h2>
+          <span id="modalDivision" class="modal-division">Série D - RegionIWB - Hommes</span>
+        </div>
+        <button id="closeModalBtn" class="close-btn" aria-label="Schließen">&times;</button>
+      </div>
+
+      <!-- Matchday Bar -->
+      <div class="week-selector-bar">
+        <div class="week-select-wrapper">
+          <label for="weekSelect" class="week-label">Spieltag:</label>
+          <select id="weekSelect" class="week-select">
+            <!-- Populated 1 to 22, default 22 -->
+          </select>
+        </div>
+        <div class="week-nav-btn-group">
+          <button id="prevWeekBtn" class="week-nav-btn" title="Vorherige Woche">‹ Vorherige</button>
+          <button id="nextWeekBtn" class="week-nav-btn" title="Nächste Woche">Nächste ›</button>
+        </div>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="modal-body" id="modalBody">
+        <div id="modalLoading" class="modal-loading hidden">
+          <div class="spinner"></div>
+          <p>Lade Tabelle von AFTT Data...</p>
+        </div>
+
+        <div id="modalContent">
+          <!-- Standings Table Section -->
+          <div class="section-card">
+            <div class="section-card-header">
+              <h3>🏆 Rangliste <span id="standingsWeekLabel">(Spieltag 6)</span></h3>
+            </div>
+            <div class="table-container">
+              <table class="standings-table" id="standingsTable">
+                <thead>
+                  <tr>
+                    <th class="col-rank">#</th>
+                    <th class="col-team">Mannschaft</th>
+                    <th class="col-stat" title="Gespielte Spiele">Sp.</th>
+                    <th class="col-stat" title="Siege">S</th>
+                    <th class="col-stat" title="Niederlagen">N</th>
+                    <th class="col-stat" title="Unentschieden">U</th>
+                    <th class="col-stat" title="Forfait">FF</th>
+                    <th class="col-pts" title="Punkte">Pkt</th>
+                  </tr>
+                </thead>
+                <tbody id="standingsBody">
+                  <!-- Standings rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Matches Section -->
+          <div class="section-card matches-section">
+            <div class="section-card-header">
+              <h3>🏓 Begegnungen <span id="matchesWeekLabel">(Spieltag 6)</span></h3>
+            </div>
+            <div class="table-container">
+              <table class="matches-table" id="matchesTable">
+                <thead>
+                  <tr>
+                    <th class="col-home">Heim</th>
+                    <th class="col-score">Ergebnis</th>
+                    <th class="col-away">Gast</th>
+                  </tr>
+                </thead>
+                <tbody id="matchesBody">
+                  <!-- Matches rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <span class="modal-footer-note">Astoria ist farblich hervorgehoben</span>
+        <button id="modalCloseActionBtn" class="btn btn-secondary">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Modal / Vorschau auf nächsten Spieltag -->
+  <div id="previewModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window preview-modal-window" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge" id="previewBadge">Vorschau Astoria A</span>
+          <h2 id="previewTitle" class="modal-title">Gegner-Vorschau</h2>
+          <span id="previewDivision" class="modal-division">Série D - RegionIWB - Hommes</span>
+        </div>
+        <button id="closePreviewBtn" class="close-btn" aria-label="Schließen">&times;</button>
+      </div>
+
+      <div class="preview-info-strip" id="previewInfoStrip">
+        <!-- Next Match Info e.g. Spieltag 7 · Heimspiel für Astoria -->
+      </div>
+
+      <div class="modal-body">
+        <div class="section-card">
+          <div class="section-card-header preview-card-header preview-clean-header">
+            <span class="preview-opponent-rank" id="previewOpponentRank">Gegner-Tabelle</span>
+          </div>
+          <div class="table-container">
+            <table class="standings-table preview-players-table">
+              <thead>
+                <tr>
+                  <th class="col-rank">#</th>
+                  <th class="col-team sortable" data-sort="name" title="Nach Spielername sortieren">Spieler <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" data-sort="ranking" title="Nach Klassierung sortieren">Klass. <span class="sort-icon">⇅</span></th>
+                  <th class="sortable col-ranking-pts" data-sort="rankingPoints" title="Nach AFTT-Ranglistenpunkten sortieren">Punkte <span class="sort-icon">⇅</span></th>
+                  <th class="sortable active" data-sort="appearances" title="Nach Spieltagen im Einsatz sortieren">Einsätze <span class="sort-icon">▼</span></th>
+                  <th class="sortable" data-sort="totalMatches" title="Nach gespielten Einzeln sortieren">Spiele <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" data-sort="wins" title="Nach Einzelsiegen sortieren">Siege <span class="sort-icon">⇅</span></th>
+                  <th class="col-pts sortable" data-sort="winRate" title="Nach Bilanz sortieren">Bilanz <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" data-sort="percentage" title="Nach Quote sortieren">Quote <span class="sort-icon">⇅</span></th>
+                </tr>
+              </thead>
+              <tbody id="previewPlayersBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="preview-note-box">
+          💡 <strong>Hinweis zur Bilanz:</strong> Jeder Spieler absolviert pro Spieltag genau 4 Einzel. Die Bilanz (z.&thinsp;B. 15/24) zeigt alle Siege aus den bisherigen Spielberichten der laufenden Saison.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="modal-footer-note">⚡ Lokaler Daten-Cache aktiv (schont AFTT vor Rate-Limits)</span>
+        <button id="previewCloseActionBtn" class="btn btn-secondary">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Handicap Modal (Offizielle AFTT Handicap-Tabelle) -->
+  <div id="handicapModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window preview-modal-window" role="dialog" aria-modal="true" aria-labelledby="handicapModalTitle" style="max-width: 860px;">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge">Regelwerk Art. G.2.1</span>
+          <h2 id="handicapModalTitle" class="modal-title">📊 AFTT-Handicap-Tabelle</h2>
+          <span class="modal-division">Offizielle Vorgabetabelle für Herren-Wettkämpfe</span>
+        </div>
+        <button id="handicapModalCloseBtn" class="close-btn" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 16px; text-align: center; background: #f8fafc;">
+        <p style="text-align: left; margin-bottom: 14px; font-size: 0.92rem; color: #334155; line-height: 1.45;">
+          In dieser Tabelle liest man in der linken Spalte (<strong>Cl.</strong>) die eigene Klassierung und in der oberen Zeile die Klassierung des Gegners ab.
+          Der Schnittpunkt zeigt die Vorgabe (Handicap-Punkte). Bei einem Sieg erhält man <strong>1 Punkt + Handicap</strong> (z.&thinsp;B. E2 gegen D2: 1 + 3 = 4 Punkte).
+        </p>
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); padding: 4px;">
+          <img src="handicap_table.jpg" alt="Offizielle AFTT Handicap Tabelle (Art. G.2.1)" style="max-width: 100%; height: auto; min-width: 580px; display: block; margin: 0 auto; border-radius: 6px;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="handicapModalCloseActionBtn" class="btn btn-secondary">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTT Spieltags-Details Popup Modal -->
+  <div id="afttMatchDetailsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window aftt-detail-modal-window" role="dialog" aria-modal="true" aria-labelledby="afttDetailTitle" style="max-width: 620px;">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge" id="afttDetailBadge">Spieltag 7</span>
+          <h2 id="afttDetailTitle" class="modal-title">Spieler Details</h2>
+          <span id="afttDetailSubtitle" class="modal-division">AFTT Ranglistenpunkte</span>
+        </div>
+        <button id="afttDetailCloseBtn" class="close-btn" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="modal-body" id="afttDetailModalBody" style="padding: 16px;">
+        <!-- 1. Zeile: Gegnerische Mannschaft, H/A, S-U-N -->
+        <div id="afttDetailTeamHeader" class="aftt-detail-team-bar">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 4 Zeilen mit Gegnername, Klassierung, Punkte, S/N, +/- Punkte -->
+        <div class="table-container" style="margin-top: 12px;">
+          <table class="standings-table aftt-detail-table">
+            <thead>
+              <tr>
+                <th style="text-align: left;">Gegner</th>
+                <th>Klass.</th>
+                <th>Punkte</th>
+                <th>S/N</th>
+                <th style="text-align: right;">+/- Pkt.</th>
+              </tr>
+            </thead>
+            <tbody id="afttDetailMatchesTbody">
+              <!-- Populated dynamically -->
+            </tbody>
+            <tfoot id="afttDetailMatchesTfoot">
+              <!-- Total row -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-footer-note" id="afttDetailFooterNote">Offizielle AFTT-Einzelauswertung</span>
+        <button id="afttDetailCloseActionBtn" class="btn btn-secondary">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Back-to-Top Button -->
+  <button id="scrollToTopBtn" class="scroll-to-top-btn" type="button" aria-label="Nach ganz oben scrollen" title="Nach ganz oben scrollen">
+    <span class="scroll-top-arrow">↑</span>
+    <span class="scroll-top-label">Nach oben</span>
+  </button>
+
+  <script src="initial_data.js"></script>
+  <script src="weeks_data.js"></script>
+  <script src="preview_data.js"></script>
+  <script src="interclub_data.js"></script>
+  <script src="aftt_ratings_data.js"></script>
+  <script src="match_reports.js"></script>
+  <script src="club_rosters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

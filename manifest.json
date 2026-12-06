@@ -1,0 +1,17 @@
+{
+  "name": "TTC Astoria Kelmis",
+  "short_name": "TTC Astoria",
+  "description": "Tabellen und Ergebnisse der TTC Astoria Kelmis Mannschaften",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a1f3d",
+  "theme_color": "#0a1f3d",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
