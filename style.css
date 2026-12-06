@@ -3755,3 +3755,63 @@ body {
   color: #334155;
 }
 .preview-venue-note { color: #92400e; font-weight: 600; }
+
+/* Divisionstabelle: Spielverhältnis und Differenz */
+.standings-table .col-games,
+.standings-table .col-gamediff {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.standings-table .col-games { width: 64px; }
+.standings-table .col-gamediff { width: 44px; font-weight: 600; }
+.standings-table td.col-gamediff.pos { color: #15803d; }
+.standings-table td.col-gamediff.neg { color: #b91c1c; }
+.row-astoria td.col-gamediff.pos { color: #166534; }
+
+/* Handy: # und Mannschaft links fix, Pkt rechts fix, Rest seitlich scrollbar */
+@media (max-width: 680px) {
+  .standings-table {
+    min-width: 520px;
+  }
+  .standings-table .col-rank,
+  .standings-table .col-team,
+  .standings-table .col-pts {
+    position: sticky;
+    z-index: 2;
+    background: #fff;
+  }
+  .standings-table th.col-rank,
+  .standings-table th.col-team,
+  .standings-table th.col-pts {
+    background: #f8fafc;
+    z-index: 3;
+  }
+  .standings-table .col-rank {
+    left: 0;
+    width: 28px;
+    min-width: 28px;
+  }
+  .standings-table .col-team {
+    left: 28px;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.25);
+  }
+  .standings-table .col-pts {
+    right: 0;
+    box-shadow: -4px 0 6px -4px rgba(15, 23, 42, 0.25);
+  }
+  .standings-table .row-astoria td.col-rank,
+  .standings-table .row-astoria td.col-team,
+  .standings-table .row-astoria td.col-pts {
+    background: var(--astoria-row-bg);
+  }
+  /* Flex würde das Fixieren verhindern: Stern inline statt per Flexbox */
+  .standings-table .row-astoria .col-team {
+    display: table-cell;
+  }
+  .standings-table .row-astoria .col-team::before {
+    margin-right: 4px;
+  }
+}

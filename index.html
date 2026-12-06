@@ -14,7 +14,7 @@
   <script>
     // Update-Prüfung: Ist auf dem Server eine neuere Version, wird die Seite einmal mit neuer Adresse geladen,
     // damit Handys keine alte, zwischengespeicherte Version anzeigen.
-    window.APP_VERSION = '20261206-5';
+    window.APP_VERSION = '20261206-6';
     (function () {
       try {
         fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -30,7 +30,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261206-5">
+  <link rel="stylesheet" href="style.css?v=20261206-6">
 </head>
 <body>
   <div class="app-container">
@@ -635,6 +635,8 @@
                     <th class="col-stat" title="Niederlagen">N</th>
                     <th class="col-stat" title="Unentschieden">U</th>
                     <th class="col-stat" title="Forfait">FF</th>
+                    <th class="col-games" title="Spielverhältnis (gewonnene : verlorene Einzelspiele)">Spiele</th>
+                    <th class="col-gamediff" title="Differenz gewonnene minus verlorene Einzelspiele">+/−</th>
                     <th class="col-pts" title="Punkte">Pkt</th>
                   </tr>
                 </thead>
@@ -808,14 +810,14 @@
     <span class="scroll-top-label">Nach oben</span>
   </button>
 
-  <script src="initial_data.js?v=20261206-5"></script>
-  <script src="weeks_data.js?v=20261206-5"></script>
-  <script src="preview_data.js?v=20261206-5"></script>
-  <script src="interclub_data.js?v=20261206-5"></script>
-  <script src="aftt_ratings_data.js?v=20261206-5"></script>
-  <script src="match_reports.js?v=20261206-5"></script>
-  <script src="club_rosters.js?v=20261206-5"></script>
-  <script src="club_venues.js?v=20261206-5"></script>
-  <script src="app.js?v=20261206-5"></script>
+  <script src="initial_data.js?v=20261206-6"></script>
+  <script src="weeks_data.js?v=20261206-6"></script>
+  <script src="preview_data.js?v=20261206-6"></script>
+  <script src="interclub_data.js?v=20261206-6"></script>
+  <script src="aftt_ratings_data.js?v=20261206-6"></script>
+  <script src="match_reports.js?v=20261206-6"></script>
+  <script src="club_rosters.js?v=20261206-6"></script>
+  <script src="club_venues.js?v=20261206-6"></script>
+  <script src="app.js?v=20261206-6"></script>
 </body>
 </html>

@@ -3188,6 +3188,52 @@ function closeTableModal() {
   document.body.style.overflow = '';
 }
 
+// Spielverhältnis (gewonnene:verlorene Einzelspiele) je Mannschaft aus allen
+// gespielten Begegnungen der Division bis maxWeek aufsummieren.
+// Liefert eine Map: Tabellenzeile -> { won, lost }
+function computeDivisionGameStats(letter, maxWeek, standings) {
+  const byShort = new Map();
+  const weekNums = Object.keys(appState.cachedWeeks || {}).map(Number).filter(w => w <= maxWeek);
+  const seen = new Set();
+  const addWeek = (teams) => {
+    const t = Array.isArray(teams) ? teams.find(x => x.letter === letter) : null;
+    if (!t || !Array.isArray(t.matches)) return;
+    for (const m of t.matches) {
+      const sm = String(m.score || '').match(/^\s*(\d+)\s*-\s*(\d+)/);
+      if (!sm || !m.home || !m.away) continue;
+      const key = `${m.home}|${m.away}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const h = parseInt(sm[1], 10), a = parseInt(sm[2], 10);
+      if (h + a === 0) continue;
+      for (const [name, w, l] of [[m.home, h, a], [m.away, a, h]]) {
+        const cur = byShort.get(name) || { won: 0, lost: 0 };
+        cur.won += w; cur.lost += l;
+        byShort.set(name, cur);
+      }
+    }
+  };
+  // Aktuelle Live-Daten zuerst (enthalten ggf. die neuesten Ergebnisse)
+  const curDetected = appState.detectedCurrentWeek || 1;
+  if (curDetected <= maxWeek && appState.teamsData) addWeek(appState.teamsData);
+  weekNums.sort((a, b) => b - a).forEach(w => addWeek(appState.cachedWeeks[w]));
+
+  const result = new Map();
+  for (const [shortName, stats] of byShort) {
+    const row = findOpponentStanding(shortName, standings);
+    if (row && !result.has(row)) result.set(row, stats);
+  }
+  return result;
+}
+
+function renderGameStatCells(stats) {
+  if (!stats) return `<td class="col-games">–</td><td class="col-gamediff">–</td>`;
+  const diff = stats.won - stats.lost;
+  const cls = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+  const diffTxt = diff > 0 ? `+${diff}` : `${diff}`;
+  return `<td class="col-games">${stats.won}:${stats.lost}</td><td class="col-gamediff ${cls}">${diffTxt}</td>`;
+}
+
 // Render Table Modal Content
 function renderModalContent() {
   const weekTeams = appState.cachedWeeks[appState.currentWeek] || appState.teamsData;
@@ -3215,6 +3261,7 @@ function renderModalContent() {
   // Standings Table
   elements.standingsBody.innerHTML = '';
   if (standingsToRender && standingsToRender.length > 0) {
+    const gameStats = computeDivisionGameStats(team.letter, isCurrentOrFuture ? 99 : appState.currentWeek, standingsToRender);
     standingsToRender.forEach(row => {
       const tr = document.createElement('tr');
       if (row.isAstoria) tr.className = 'row-astoria';
@@ -3227,12 +3274,13 @@ function renderModalContent() {
         <td class="col-stat">${row.lost}</td>
         <td class="col-stat">${row.drawn}</td>
         <td class="col-stat">${row.ff}</td>
+        ${renderGameStatCells(gameStats.get(row))}
         <td class="col-pts">${row.points}</td>
       `;
       elements.standingsBody.appendChild(tr);
     });
   } else {
-    elements.standingsBody.innerHTML = `<tr><td colspan="8" style="padding:20px; color:#64748b;">Keine Tabellendaten verfügbar</td></tr>`;
+    elements.standingsBody.innerHTML = `<tr><td colspan="10" style="padding:20px; color:#64748b;">Keine Tabellendaten verfügbar</td></tr>`;
   }
 
   // Matches Table
