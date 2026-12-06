@@ -1155,7 +1155,7 @@ function renderInterclubRanking() {
     else if (winPct < 40) winRateClass = 'win-rate-low';
 
     // Teams pill list
-    const teamPills = p.teams.split(',').map(t => `<span class="team-pill-item">${t.trim()}</span>`).join(' ');
+    const teamPills = `<span class="team-pill-item" title="${escapeHtml(p.teams)}">${teamLettersLabel(p.teams)}</span>`;
 
     const isTop3 = p.rank <= 3;
     const ptsPillClass = isTop3 ? 'pts-total-pill pts-total-top' : 'pts-total-pill';
@@ -1222,7 +1222,7 @@ function renderInterclubDiffRanking() {
     if (winPct >= 65) winRateClass = 'win-rate-high';
     else if (winPct < 40) winRateClass = 'win-rate-low';
 
-    const teamPills = p.teams.split(',').map(t => `<span class="team-pill-item">${t.trim()}</span>`).join(' ');
+    const teamPills = `<span class="team-pill-item" title="${escapeHtml(p.teams)}">${teamLettersLabel(p.teams)}</span>`;
 
     const isTop3 = typeof dRank === 'number' && dRank <= 3;
     const diffPts = p.diffTotalPoints !== undefined ? p.diffTotalPoints : 0;
@@ -3232,6 +3232,20 @@ function renderGameStatCells(stats) {
   const cls = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
   const diffTxt = diff > 0 ? `+${diff}` : `${diff}`;
   return `<td class="col-games">${stats.won}:${stats.lost}</td><td class="col-gamediff ${cls}">${diffTxt}</td>`;
+}
+
+// "Astoria C, Astoria B, Astoria E" -> "B, C, E" (Damen bleibt "Damen")
+function teamLettersLabel(teams) {
+  const order = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Damen'];
+  const parts = String(teams || '').split(',')
+    .map(t => t.trim().replace(/^(TTC\s+)?Astoria\s*/i, '').trim())
+    .filter(Boolean);
+  const uniq = [...new Set(parts)];
+  uniq.sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  return escapeHtml(uniq.join(', '));
 }
 
 // Render Table Modal Content

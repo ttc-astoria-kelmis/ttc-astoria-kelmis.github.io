@@ -3815,3 +3815,6 @@ body {
     margin-right: 4px;
   }
 }
+
+/* Interclub: Teams nur als Buchstaben, immer einzeilig */
+.team-pill-item { white-space: nowrap; }
