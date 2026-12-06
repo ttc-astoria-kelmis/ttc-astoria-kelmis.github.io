@@ -3373,7 +3373,20 @@ function setupPreviewNameNarrowing() {
   const container = table && table.closest('.table-container');
   if (!container || container.dataset.pvNarrow) return;
   container.dataset.pvNarrow = '1';
-  const update = () => container.classList.toggle('pv-scrolled', container.scrollLeft > 8);
+  const update = () => {
+    const scrolled = container.scrollLeft > 8;
+    if (scrolled && !container.classList.contains('pv-scrolled')) {
+      container.classList.add('pv-scrolled');
+      // Namensspalte genau so breit wie der längste gekürzte Name
+      let w = 0;
+      container.querySelectorAll('.pv-name-short').forEach(el => { w = Math.max(w, el.getBoundingClientRect().width); });
+      const nameW = Math.min(Math.max(Math.ceil(w) + 8, 60), 120);
+      container.style.setProperty('--pv-name-w', `${nameW}px`);
+      container.style.setProperty('--pv-class-left', `${26 + nameW}px`);
+    } else if (!scrolled) {
+      container.classList.remove('pv-scrolled');
+    }
+  };
   container.addEventListener('scroll', update, { passive: true });
   update();
 }
