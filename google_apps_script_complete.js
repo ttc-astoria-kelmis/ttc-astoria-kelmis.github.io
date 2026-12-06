@@ -420,6 +420,57 @@ var TEAM_CLUB_CODES = {"Angleur": "L401", "Ans": "L098", "Astrid": "L119", "Aube
 // bereits gelesene Berichte liegen im Cache. Beim ersten Mal ist der Gegner-Kader nach 2-3 Läufen komplett.
 var OPP_MAX_NEW_SHEETS_PER_RUN = 40;
 var OPP_FETCH_PAUSE_MS = 1500;
+var OPP_MAX_CLUB_REFRESH_PER_RUN = 8;
+
+// Eigener, kurzer Lauf nur für die Gegner-Kader (stündlicher Trigger, siehe setupOpponentTrigger).
+// Lädt jeweils bis zu 40 weitere Spielberichte nach, bis alle Gegner vollständig sind.
+function updateOpponentDataGAS() {
+  var weeksMap = {};
+  var wf = DriveApp.getFilesByName('weeks_data.json');
+  if (wf.hasNext()) {
+    try { weeksMap = JSON.parse(wf.next().getBlob().getDataAsString()) || {}; } catch (e) { weeksMap = {}; }
+  }
+  var pf = DriveApp.getFilesByName('preview_data.json');
+  if (!pf.hasNext() || Object.keys(weeksMap).length === 0) {
+    Logger.log('Noch keine weeks_data.json/preview_data.json - bitte zuerst updateAstoriaData ausführen.');
+    return;
+  }
+  var pData = JSON.parse(pf.next().getBlob().getDataAsString());
+  var currentWeek = pData.currentWeek || 1;
+  var nextWeek = pData.nextWeek || (currentWeek + 1);
+  var freshOpp = updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek);
+  if (!pData.opponents) pData.opponents = {};
+  for (var k in freshOpp) pData.opponents[k] = chooseOpponentListGAS(pData.opponents[k], freshOpp[k]);
+  for (var letter in (pData.previews || {})) {
+    var pv = pData.previews[letter];
+    if (pv && pv.opponent && pData.opponents[pv.opponent]) pv.players = pData.opponents[pv.opponent];
+  }
+  pData.opponentsUpdated = new Date().toISOString();
+  saveJsonFile('preview_data.json', JSON.stringify(pData, null, 2));
+  Logger.log('Gegner-Kader aktualisiert.');
+}
+
+// Neue (noch unvollständige) Auswertung nur übernehmen, wenn sie mindestens so viele Einsätze umfasst wie die bisherige
+function chooseOpponentListGAS(oldList, newList) {
+  if (!oldList || oldList.length === 0) return newList;
+  if (!newList || newList.length === 0) return oldList;
+  var sum = function(l) { var t = 0; for (var i = 0; i < l.length; i++) t += l[i].appearances || 0; return t; };
+  var complete = newList[0] && newList[0].teamMatchesPlayed && newList[0].teamMatchesCovered >= newList[0].teamMatchesPlayed;
+  return (complete || sum(newList) >= sum(oldList)) ? newList : oldList;
+}
+
+// Einmal von Hand ausführen: legt den stündlichen Trigger für updateOpponentDataGAS an.
+function setupOpponentTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'updateOpponentDataGAS') {
+      Logger.log('Trigger existiert bereits.');
+      return;
+    }
+  }
+  ScriptApp.newTrigger('updateOpponentDataGAS').timeBased().everyHours(1).create();
+  Logger.log('Stündlicher Trigger für updateOpponentDataGAS angelegt.');
+}
 
 function normNameKeyGAS(name) {
   return String(name || '').toUpperCase()
@@ -504,6 +555,30 @@ function updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek) {
   if (cFiles.hasNext()) {
     try { cache = JSON.parse(cFiles.next().getBlob().getDataAsString()) || {}; } catch (e) { cache = {}; }
   }
+  // Eigene Spielberichte (Astoria-Begegnungen) liegen schon in match_reports.json: direkt mitverwenden
+  try {
+    var mrFiles = DriveApp.getFilesByName('match_reports.json');
+    if (mrFiles.hasNext()) {
+      var mrJson = JSON.parse(mrFiles.next().getBlob().getDataAsString()) || {};
+      for (var mrw in mrJson) {
+        var mrList = mrJson[mrw] || [];
+        for (var mri = 0; mri < mrList.length; mri++) {
+          var rep0 = mrList[mri];
+          if (!rep0 || !rep0.matchId || cache[rep0.matchId] || !rep0.homePlayers || !rep0.awayPlayers) continue;
+          var hg0 = {}, ag0 = {};
+          var gms = rep0.games || [];
+          for (var gi = 0; gi < gms.length; gi++) {
+            var gg = gms[gi];
+            if (!gg || (!gg.homeSets && !gg.awaySets)) continue;
+            if ((gg.homePlayer || '').indexOf('/') !== -1 || (gg.awayPlayer || '').indexOf('/') !== -1) continue;
+            if (gg.homePlayer && gg.homePlayer !== 'INCONNU') hg0[gg.homePlayer] = (hg0[gg.homePlayer] || 0) + 1;
+            if (gg.awayPlayer && gg.awayPlayer !== 'INCONNU') ag0[gg.awayPlayer] = (ag0[gg.awayPlayer] || 0) + 1;
+          }
+          cache[rep0.matchId] = { hp: rep0.homePlayers, ap: rep0.awayPlayers, hg: hg0, ag: ag0 };
+        }
+      }
+    }
+  } catch (mrErr) {}
 
   // 3. Fehlende Spielberichte nachladen (zuerst die der nächsten Gegner)
   allMatches.sort(function(a, b) {
@@ -535,6 +610,16 @@ function updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek) {
   Logger.log('Gegner-Spielberichte: ' + fetched + ' neu geladen, ' + Object.keys(cache).length + ' im Cache');
 
   // 4. Pro Team aggregieren
+  var coverage = {}; // teamName -> {covered, played}
+  for (var cv = 0; cv < allMatches.length; cv++) {
+    var cm0 = allMatches[cv];
+    var sides0 = [cm0.home, cm0.away];
+    for (var s0 = 0; s0 < 2; s0++) {
+      if (!coverage[sides0[s0]]) coverage[sides0[s0]] = { covered: 0, played: 0 };
+      coverage[sides0[s0]].played++;
+      if (cache[cm0.matchId]) coverage[sides0[s0]].covered++;
+    }
+  }
   var agg = {}; // teamName -> playerName -> stats
   var lastWeekSeen = {};
   for (var j = 0; j < allMatches.length; j++) {
@@ -563,11 +648,40 @@ function updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek) {
   }
 
   // 5. Aktuelle AFTT-Punkte für die nächsten Gegner holen
-  var clubPts = {};
+  // AFTT-Punkte aller Gegnervereine (Zwischenspeicher in Drive): nächste Gegner immer frisch,
+  // dazu pro Lauf einige der am längsten nicht aktualisierten Vereine
+  var clubCache = {};
+  var ccFiles = DriveApp.getFilesByName('club_points_cache.json');
+  if (ccFiles.hasNext()) {
+    try { clubCache = JSON.parse(ccFiles.next().getBlob().getDataAsString()) || {}; } catch (e) { clubCache = {}; }
+  }
+  var nowMs = new Date().getTime();
+  var neededCodes = {};
+  for (var tn in agg) {
+    var tc = TEAM_CLUB_CODES[clubBaseNameGAS(tn)];
+    if (tc) neededCodes[tc] = true;
+  }
+  var refreshList = [];
   for (var opp in nextOpps) {
     var code = TEAM_CLUB_CODES[clubBaseNameGAS(opp)];
-    if (code && !clubPts[code]) { clubPts[code] = fetchClubPointsGAS(code); Utilities.sleep(OPP_FETCH_PAUSE_MS); }
+    if (code && refreshList.indexOf(code) === -1) refreshList.push(code);
   }
+  var stale = [];
+  for (var nc in neededCodes) {
+    if (refreshList.indexOf(nc) !== -1) continue;
+    var age = clubCache[nc] ? nowMs - (clubCache[nc].updated || 0) : Infinity;
+    if (age > 3 * 24 * 3600 * 1000) stale.push({ code: nc, age: age });
+  }
+  stale.sort(function(a, b) { return b.age - a.age; });
+  for (var si = 0; si < stale.length && si < OPP_MAX_CLUB_REFRESH_PER_RUN; si++) refreshList.push(stale[si].code);
+  for (var ri = 0; ri < refreshList.length; ri++) {
+    var fresh = fetchClubPointsGAS(refreshList[ri]);
+    if (Object.keys(fresh).length > 0) clubCache[refreshList[ri]] = { updated: nowMs, map: fresh };
+    Utilities.sleep(OPP_FETCH_PAUSE_MS);
+  }
+  saveJsonFile('club_points_cache.json', JSON.stringify(clubCache));
+  var clubPts = {};
+  for (var cc in clubCache) clubPts[cc] = clubCache[cc].map || {};
 
   var out = {};
   for (var team in agg) {
@@ -591,6 +705,10 @@ function updateOpponentRostersGAS(weeksMap, currentWeek, nextWeek) {
       });
     }
     list.sort(function(a, b) { return b.appearances - a.appearances || b.wins - a.wins; });
+    if (list.length > 0 && coverage[team]) {
+      list[0].teamMatchesCovered = coverage[team].covered;
+      list[0].teamMatchesPlayed = coverage[team].played;
+    }
     out[team] = list;
   }
   return out;
@@ -646,7 +764,7 @@ function updatePreviewDataGAS(currentWeek, currentTeams, weekRawSections, weeksM
           }
         }
       }
-      pData.opponents[oKey] = newList;
+      pData.opponents[oKey] = chooseOpponentListGAS(oldList, newList);
     }
   } catch (oppErr) {
     Logger.log('Fehler beim Gegner-Kader-Update: ' + oppErr.message);

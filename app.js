@@ -16,6 +16,19 @@ const LIVE_CACHE_TARGETS = {
   reports: 'BUNDLED_MATCH_REPORTS'
 };
 
+window.SHIPPED_PREVIEW_OPPONENTS = window.BUNDLED_PREVIEW_DATA?.opponents || {};
+
+// Gegner-Kader: vollständige Auswertung bevorzugen, sonst die mit mehr Einsätzen
+function chooseOpponentList(a, b) {
+  if (!Array.isArray(a) || a.length === 0) return b;
+  if (!Array.isArray(b) || b.length === 0) return a;
+  const complete = l => l.some(x => x.teamMatchesPlayed && x.teamMatchesCovered >= x.teamMatchesPlayed);
+  if (complete(b)) return b;
+  if (complete(a)) return a;
+  const sum = l => l.reduce((t, x) => t + (x.appearances || 0), 0);
+  return sum(b) >= sum(a) ? b : a;
+}
+
 (function restoreLiveCache() {
   try {
     for (const [type, globalName] of Object.entries(LIVE_CACHE_TARGETS)) {
@@ -486,9 +499,14 @@ async function loadPreviewData() {
         const gpData = await gRes.json();
         if (gpData && gpData.previews) {
           // Merge opponents safely so complete bundled opponents and points are never lost
-          const bundledOpp = window.BUNDLED_PREVIEW_DATA?.opponents || {};
+          const bundledOpp = window.SHIPPED_PREVIEW_OPPONENTS || window.BUNDLED_PREVIEW_DATA?.opponents || {};
           const gpOpp = gpData.opponents || {};
-          gpData.opponents = { ...bundledOpp, ...gpOpp };
+          const merged = { ...bundledOpp };
+          for (const [team, list] of Object.entries(gpOpp)) merged[team] = chooseOpponentList(bundledOpp[team], list);
+          gpData.opponents = merged;
+          for (const pv of Object.values(gpData.previews || {})) {
+            if (pv && pv.opponent && merged[pv.opponent]) pv.players = merged[pv.opponent];
+          }
           // If any player in gpData is missing points but bundled has them, keep them
           for (const [tName, sList] of Object.entries(bundledOpp)) {
             const gList = gpData.opponents[tName];
@@ -3620,6 +3638,14 @@ function openPreviewModal(teamLetter, selectedWeek) {
       noteBox.innerHTML = `💡 <strong>Hinweis zur Bilanz:</strong> Bei den Damen absolviert jede Spielerin pro Spieltag genau 3 Einzel (sowie 1 Doppel). Die Bilanz zeigt alle Siege aus den bisherigen Spielberichten der laufenden Damen-Saison.`;
     } else {
       noteBox.innerHTML = `💡 <strong>Hinweis zur Bilanz:</strong> Jeder Spieler absolviert pro Spieltag genau 4 Einzel. Die Bilanz (z.&thinsp;B. 15/24) zeigt alle Siege aus den bisherigen Spielberichten der laufenden Saison.`;
+    }
+  }
+
+  // Hinweis, falls für diesen Gegner noch nicht alle Spielberichte ausgewertet sind
+  if (noteBox && players && players.length > 0) {
+    const cov = players.find(pl => pl.teamMatchesPlayed);
+    if (cov && cov.teamMatchesCovered < cov.teamMatchesPlayed) {
+      noteBox.innerHTML += `<br>⏳ <strong>Noch unvollständig:</strong> Ausgewertet sind ${cov.teamMatchesCovered} von ${cov.teamMatchesPlayed} gespielten Begegnungen dieses Gegners. Die übrigen werden automatisch nachgeladen.`;
     }
   }
 
