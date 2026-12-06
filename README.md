@@ -93,3 +93,9 @@ Damit Handys keine alte, zwischengespeicherte Version zeigen, trägt jede Veröf
    (Suchen & Ersetzen der alten Nummer genügt).
 
 Die App prüft beim Öffnen `version.json`. Ist dort eine neuere Nummer, lädt sie sich einmal automatisch neu.
+
+## Hallen-Adressen (Navigation in der Vorschau)
+
+`club_venues.js` enthält die Spiellokale der Gegnervereine aus dem AFTT-Vereinsverzeichnis (Stand 06.12.2026).
+Bei Auswärtsspielen zeigt die Vorschau damit einen „📍 Navigation“-Knopf (Google Maps) und den Hallen-Hinweis.
+Kommt ein neuer Gegnerverein dazu (z. B. nächste Saison), muss er dort ergänzt werden.

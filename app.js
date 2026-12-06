@@ -3478,6 +3478,36 @@ function findOpponentPlayers(opp, previewData) {
   return bestScore >= 50 ? best : [];
 }
 
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Spiellokal eines Gegners finden (Teamname z. B. "Sarolay B" oder "TT Montzen Jeunes D")
+function findVenueForTeam(teamName) {
+  const data = window.CLUB_VENUES;
+  if (!data || !teamName) return null;
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const t = norm(String(teamName).replace(/\s+[A-Z]$/i, ''));
+  let bestCode = null;
+  let bestLen = 0;
+  for (const [base, code] of Object.entries(data.codes || {})) {
+    const b = norm(base);
+    if (b && (t.includes(b) || b.includes(t)) && b.length > bestLen) { bestCode = code; bestLen = b.length; }
+  }
+  if (!bestCode) {
+    // Fallback: längstes Wort des Vereinsnamens (z. B. "Membach" in "TT Daltons Membach A")
+    for (const [base, code] of Object.entries(data.codes || {})) {
+      const words = base.split(/[\s.\-]+/).map(norm).filter(w => w.length >= 5);
+      if (words.some(w => t.includes(w))) { bestCode = code; break; }
+    }
+  }
+  return bestCode ? (data.venues || {})[bestCode] || null : null;
+}
+
+function venueDestination(v) {
+  return `${v.address.replace(/\s+-\s+/g, ', ')}, Belgique`;
+}
+
 // Open Preview Modal (Vorschau auf Spieltage)
 function openPreviewModal(teamLetter, selectedWeek) {
   const p = appState.previewData?.previews?.[teamLetter];
@@ -3525,9 +3555,11 @@ function openPreviewModal(teamLetter, selectedWeek) {
   let isAstoriaHome = false;
   let oppStanding = null;
   let players = [];
+  let venueTeam = '';
 
   if (activeWeek === (p.nextWeek || 7)) {
     opponentName = p.opponent;
+    venueTeam = p.shortOpponent || p.opponent || '';
     fixtureText = p.fixtureText;
     isAstoriaHome = p.isAstoriaHome;
     oppStanding = p.opponentStanding || findOpponentStanding(p.opponent, standings);
@@ -3543,6 +3575,7 @@ function openPreviewModal(teamLetter, selectedWeek) {
       const isBye = oppShort.toLowerCase().includes('bye');
 
       oppStanding = findOpponentStanding(oppShort, standings);
+      venueTeam = oppShort;
       opponentName = oppStanding ? oppStanding.team : (isBye ? 'Spielfrei (Freilos)' : oppShort);
       fixtureText = `${wMatch.home} vs. ${wMatch.away} (${isAstoriaHome ? 'Heimspiel' : 'Auswärts'})`;
       
@@ -3571,6 +3604,19 @@ function openPreviewModal(teamLetter, selectedWeek) {
         ? `<span class="preview-badge-home">Heimspiel für Astoria</span>` 
         : `<span class="preview-badge-away">Auswärtsspiel</span>`);
 
+  // Auswärtsspiel: Navigation zur Halle des Gegners (Adressen aus dem AFTT-Vereinsverzeichnis)
+  let navHtml = '';
+  let venueHtml = '';
+  const isByeMatch = opponentName.toLowerCase().includes('spielfrei');
+  if (!isAstoriaHome && !isByeMatch) {
+    const venue = findVenueForTeam(venueTeam || opponentName);
+    if (venue && venue.address) {
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(venueDestination(venue))}`;
+      navHtml = `<a class="preview-nav-btn" href="${url}" target="_blank" rel="noopener">📍 Navigation</a>`;
+      venueHtml = `<div class="preview-venue-info">🏓 <strong>${escapeHtml(venue.name || 'Spiellokal')}</strong> · ${escapeHtml(venue.address)}${venue.notes ? `<br><span class="preview-venue-note">ℹ️ ${escapeHtml(venue.notes)}</span>` : ''}</div>`;
+    }
+  }
+
   elements.previewInfoStrip.innerHTML = `
     <div class="preview-week-picker-wrap">
       <label for="previewMatchdaySelect" class="preview-week-label">📅 Spieltag:</label>
@@ -3580,8 +3626,10 @@ function openPreviewModal(teamLetter, selectedWeek) {
     </div>
     <span class="preview-strip-divider">·</span>
     ${homeBadge}
+    ${navHtml}
     <span class="preview-strip-divider">·</span>
     <span>Begegnung: <strong>${fixtureText}</strong></span>
+    ${venueHtml}
   `;
 
   // Bind change handler to select dropdown
