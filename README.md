@@ -83,3 +83,13 @@ bzw. Browser-Cache leeren.
 - Die Adresse ändert sich gegenüber Netlify. Wenn Mitglieder die App über „Zum Startbildschirm hinzufügen“
   installiert haben, müssen sie sie einmal mit der neuen Adresse neu hinzufügen.
 - Limits von GitHub Pages (1 GB Seitengröße, ca. 100 GB Traffic pro Monat) sind für diese App (rund 4,5 MB) kein Thema.
+
+## Updates ans Handy bringen (Versionsnummer)
+
+Damit Handys keine alte, zwischengespeicherte Version zeigen, trägt jede Veröffentlichung eine Versionsnummer:
+
+1. In `version.json` die Nummer erhöhen, z. B. `{"version": "20261215-1"}`.
+2. In `index.html` dieselbe Nummer bei `window.APP_VERSION = '…'` und bei allen `?v=…` (style.css und die .js-Dateien) eintragen
+   (Suchen & Ersetzen der alten Nummer genügt).
+
+Die App prüft beim Öffnen `version.json`. Ist dort eine neuere Nummer, lädt sie sich einmal automatisch neu.

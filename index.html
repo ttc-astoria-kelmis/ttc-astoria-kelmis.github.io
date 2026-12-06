@@ -11,7 +11,26 @@
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
+  <script>
+    // Update-Prüfung: Ist auf dem Server eine neuere Version, wird die Seite einmal mit neuer Adresse geladen,
+    // damit Handys keine alte, zwischengespeicherte Version anzeigen.
+    window.APP_VERSION = '20261206-2';
+    (function () {
+      try {
+        fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d || !d.version || d.version === window.APP_VERSION) return;
+            var key = 'astoria_reload_' + d.version;
+            if (sessionStorage.getItem(key)) return; // nur einmal versuchen
+            sessionStorage.setItem(key, '1');
+            location.replace(location.pathname + '?v=' + encodeURIComponent(d.version) + location.hash);
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261206-2">
 </head>
 <body>
   <div class="app-container">
@@ -789,13 +808,13 @@
     <span class="scroll-top-label">Nach oben</span>
   </button>
 
-  <script src="initial_data.js"></script>
-  <script src="weeks_data.js"></script>
-  <script src="preview_data.js"></script>
-  <script src="interclub_data.js"></script>
-  <script src="aftt_ratings_data.js"></script>
-  <script src="match_reports.js"></script>
-  <script src="club_rosters.js"></script>
-  <script src="app.js"></script>
+  <script src="initial_data.js?v=20261206-2"></script>
+  <script src="weeks_data.js?v=20261206-2"></script>
+  <script src="preview_data.js?v=20261206-2"></script>
+  <script src="interclub_data.js?v=20261206-2"></script>
+  <script src="aftt_ratings_data.js?v=20261206-2"></script>
+  <script src="match_reports.js?v=20261206-2"></script>
+  <script src="club_rosters.js?v=20261206-2"></script>
+  <script src="app.js?v=20261206-2"></script>
 </body>
 </html>
