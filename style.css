@@ -3911,3 +3911,38 @@ body {
   .view-mode-bar .mode-tab-btn { min-width: 0; padding: 8px 6px; gap: 5px; }
   .view-mode-bar .mode-label { font-size: 0.84rem; hyphens: manual; overflow-wrap: normal; text-align: center; }
 }
+
+/* Statistiken: weitere Ansichten */
+#statsView { display: flex; flex-direction: column; gap: 20px; }
+.stats-rec { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats-up { color: #059669; font-size: 0.75rem; font-weight: 800; }
+.stats-down { color: #dc2626; font-size: 0.75rem; font-weight: 800; }
+.stats-team-detail { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.stats-detail-block h5 { margin: 6px 0 0; font-size: 0.85rem; color: var(--primary-navy, #1a365d); }
+.stats-prog-table tr.row-astoria td { background: #eff6ff; font-weight: 700; }
+.stats-team-name { text-align: left !important; white-space: nowrap; }
+.stats-record-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
+.stats-record-list { margin: 0; padding: 10px 16px 14px 36px; font-size: 0.86rem; line-height: 1.45; }
+.stats-record-list li { padding: 5px 0; border-bottom: 1px solid #f1f5f9; }
+.stats-record-list li:last-child { border-bottom: none; }
+.stats-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stats-chip {
+  min-width: 40px; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px;
+  background: #fff; font-weight: 700; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;
+}
+.stats-chip.active { background: var(--primary-blue, #2563eb); border-color: var(--primary-blue, #2563eb); color: #fff; }
+.stats-chart-wrap { position: relative; padding: 8px 12px 0; }
+.stats-chart { width: 100%; display: block; }
+.stats-grid { stroke: #e2e8f0; stroke-width: 1; }
+.stats-axis { fill: #64748b; font-size: 11px; }
+.stats-end-label { fill: #334155; font-size: 11px; font-weight: 600; }
+.stats-cross { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+.stats-chart-tip {
+  position: absolute; top: 8px; z-index: 5; pointer-events: none;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: var(--shadow-sm);
+  padding: 8px 10px; font-size: 0.8rem; line-height: 1.5; white-space: nowrap;
+}
+.stats-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.stats-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px 0; }
+.stats-legend-item { border: none; background: none; padding: 4px 0; font-size: 0.84rem; font-weight: 600; color: #1e293b; cursor: pointer; }
+.stats-legend-item.off { opacity: 0.4; text-decoration: line-through; }
