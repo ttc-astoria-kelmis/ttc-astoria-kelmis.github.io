@@ -31,11 +31,11 @@ const STATS_FORM_PRIOR = 80; // wie stark die persönliche Form höchstens abwei
 // Formel von Marijan: Trend der bisherigen Saison, gedämpft mit gamma
 // --------------------------------------------------------------------------
 function schaetzeSaisonEndePunkte(pStart, pAkt, gespielt, gesamt, gamma = 0.65) {
-  if (gespielt <= 0) return Math.round(pAkt);
+  if (gespielt <= 0) return Math.max(0, Math.round(pAkt));
   const verbleibend = Math.max(0, gesamt - gespielt);
   const schnittProSpiel = (pAkt - pStart) / gespielt;
   const prognose = pAkt + verbleibend * schnittProSpiel * gamma;
-  return Math.round(prognose);
+  return Math.max(0, Math.round(prognose)); // weniger als 0 Punkte gibt es nicht
 }
 
 // --------------------------------------------------------------------------
@@ -278,7 +278,7 @@ function computePointForecasts(gamma) {
         delta += o.q * (pWin * r.winPoints + (1 - pWin) * r.lossPoints);
         winsExp += o.q * pWin;
       }
-      const weighted = delta * fx.rate;
+      const weighted = Math.max(-pts, delta * fx.rate); // nie unter 0 Punkte
       pts += weighted;
       restGames += fx.gpm * fx.rate;
       const avgPts = exp.opponents.reduce((s, o) => s + o.pts * o.q, 0) / fx.gpm;
