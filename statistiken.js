@@ -132,6 +132,8 @@ function statsAppearances() {
       const key = normalizeTokensKey(pl.name);
       const e = players[key] = players[key] || { name: pl.name, perTeam: {} };
       e.perTeam[L] = (e.perTeam[L] || 0) + 1;
+      e.lastWeek = e.lastWeek || {};
+      e.lastWeek[L] = Math.max(e.lastWeek[L] || 0, r.week || 0);
     }
   }
   const teamPlayed = {};
@@ -241,12 +243,16 @@ function computePointForecasts(gamma) {
 
     const key = normalizeTokensKey(p.name);
     const perTeam = appMap[key]?.perTeam || {};
+    const lastWeek = appMap[key]?.lastWeek || {};
+    // Stammteam: Mannschaft mit den meisten Einsätzen (bei Gleichstand die zuletzt gespielte)
+    const stammTeam = Object.keys(perTeam).sort((a, b) =>
+      (perTeam[b] - perTeam[a]) || ((lastWeek[b] || 0) - (lastWeek[a] || 0)))[0] || null;
     const form = statsFitForm(past);
     const avgOpp = past.length ? past.reduce((s, x) => s + x.oppPts, 0) / past.length : current;
 
     // Alle noch ausstehenden Begegnungen der Teams, in denen der Spieler eingesetzt wurde
     const fixtures = [];
-    for (const [L, apps] of Object.entries(perTeam)) {
+    for (const [L, apps] of Object.entries(perTeam).filter(([L]) => L === stammTeam)) {
       const played = teamPlayed[L] || 0;
       if (!played) continue;
       const rate = Math.min(1, apps / played);
@@ -289,7 +295,8 @@ function computePointForecasts(gamma) {
     out.push({
       name: p.name,
       ranking: (p.ranking || '').split('/')[0].trim(),
-      teams: Object.keys(perTeam).sort((a, b) => ALL_TEAM_LETTERS.indexOf(a) - ALL_TEAM_LETTERS.indexOf(b)),
+      teams: stammTeam ? [stammTeam] : [],
+      otherTeams: Object.keys(perTeam).filter(t => t !== stammTeam),
       start, current, k,
       rest: restGames,
       formula,
@@ -392,7 +399,7 @@ function renderPrognoseView() {
               ${statsSortHeader('Vorname', 'firstName', s, 'col-sticky-firstname')}
               ${statsSortHeader('Nachname', 'lastName', s, 'col-lastname')}
               ${statsSortHeader('Klass.', 'rankingW', s)}
-              <th>Teams</th>
+              <th title="Mannschaft mit den meisten Einsätzen. Die Prognose rechnet nur mit deren restlichen Spielen.">Stammteam</th>
               ${statsSortHeader('Start', 'start', s, '', 'Punkte zu Saisonbeginn')}
               ${statsSortHeader('Aktuell', 'current', s, '', 'Aktuelle Punkte')}
               ${statsSortHeader('Spiele', 'k', s, '', 'Bereits gespielte Einzel (k)')}
@@ -465,6 +472,7 @@ function renderPrognoseDetail(r) {
   return `
     <div class="stats-detail">
       <div>Bilanz bisher: <strong>${r.wins}/${r.games}</strong> Einzel gewonnen · ${formTxt}.</div>
+      ${r.teams.length ? `<div>Prognose nur mit den Restspielen des Stammteams <strong>${r.teams[0] === 'Damen' ? 'Damen' : 'Astoria ' + r.teams[0]}</strong>${r.otherTeams.length ? ` (Einsätze in ${r.otherTeams.map(t => t === 'Damen' ? 'Damen' : t).join(', ')} werden nicht hochgerechnet)` : ''}.</div>` : ''}
       ${table}
     </div>`;
 }
@@ -475,12 +483,12 @@ function renderPrognoseExplanation() {
       <summary>Wie wird gerechnet?</summary>
       <p><strong>Formel</strong> (deine Formel): P<sub>Ende</sub> = P<sub>akt</sub> + (N − k) · (P<sub>akt</sub> − P<sub>Start</sub>) / k · γ.
       k sind die bisher gespielten Einzel, N − k die voraussichtlich noch kommenden Einzel. γ ist oben einstellbar (Standard 0,65).</p>
-      <p><strong>Prognose</strong> (mit Gegnerstärke): Für jedes noch ausstehende Spiel der eigenen Mannschaft(en) werden die voraussichtlichen
+      <p><strong>Prognose</strong> (mit Gegnerstärke): Für jedes noch ausstehende Spiel des Stammteams werden die voraussichtlichen
       Gegner aus deren Kader genommen, gewichtet danach, wie oft sie bisher eingesetzt wurden. Für jeden Gegner wird eine Siegchance aus dem
       Punkteabstand berechnet und mit der persönlichen Form aus den bisherigen Einzeln dieser Saison korrigiert. Daraus und aus der AFTT-Punktetabelle
       (Sieg/Niederlage, erwartet/unerwartet) ergeben sich die erwarteten Punkte. Die Punkte werden Spiel für Spiel fortgeschrieben, so dass
       ein Sieg bei steigenden Punkten weniger bringt und eine Niederlage mehr kostet.</p>
-      <p><strong>Rest</strong>: Spiele der Mannschaft bis Saisonende × bisherige Einsatzquote × 4 Einzel (Damen 3). Turniere sind nicht eingerechnet.</p>
+      <p><strong>Rest</strong>: nur Spiele des Stammteams (Mannschaft mit den meisten Einsätzen) bis Saisonende × bisherige Einsatzquote dort × 4 Einzel (Damen 3). Aushilfen in anderen Mannschaften und Turniere werden nicht hochgerechnet.</p>
     </details>`;
 }
 
