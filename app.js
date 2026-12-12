@@ -69,6 +69,7 @@ function chooseOpponentList(a, b) {
 })();
 
 let appState = {
+  tabellenView: 'tabellen', // 'tabellen' | 'ergebnisse'
   currentMode: 'tabellen', // 'tabellen' | 'vorschau' | 'interclub' | 'afttratings' | 'berichte'
   interclubSubtab: 'matrix', // 'matrix' | 'ranking' | 'diffRanking'
   currentWeek: 7,
@@ -828,6 +829,16 @@ function renderTeamsGrid() {
   if (elements.damenGrid) elements.damenGrid.innerHTML = '';
 
   const isVorschau = appState.currentMode === 'vorschau';
+  const isErgebnisse = !isVorschau && appState.tabellenView === 'ergebnisse';
+  const toggle = document.getElementById('tabellenViewToggle');
+  if (toggle) {
+    toggle.style.display = isVorschau ? 'none' : '';
+    toggle.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.tview === (isErgebnisse ? 'ergebnisse' : 'tabellen');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+    });
+  }
 
   appState.teamsData.forEach(team => {
     const isDamen = team.category === 'damen' || team.letter === 'Damen' || team.division.toLowerCase().includes('dame');
@@ -877,6 +888,19 @@ function renderTeamsGrid() {
       btn.addEventListener('click', () => {
         openPreviewModal(team.letter, targetWeek);
       });
+    } else if (isErgebnisse && typeof teamResultsSummary === 'function') {
+      // ERGEBNISSE: Saisonübersicht je Mannschaft
+      const sum = teamResultsSummary(team.letter);
+      btn.innerHTML = `
+        <div class="${badgeClass}">${badgeLabel}</div>
+        <div class="team-btn-info">
+          <div class="team-btn-title">Ergebnisse Astoria ${isDamen ? 'Damen' : team.letter}</div>
+          <div class="team-btn-division">${team.division}</div>
+          <span class="team-btn-meta">${sum.played} gespielt · ${sum.w} S · ${sum.d} U · ${sum.l} N</span>
+        </div>
+        <div class="team-btn-arrow">📅</div>
+      `;
+      btn.addEventListener('click', () => openResultsModal(team.letter));
     } else {
       // TABELLEN MODE
       let statsBadge = '';
@@ -958,7 +982,7 @@ function setMode(mode) {
     if (elements.afttRatingsContainer) elements.afttRatingsContainer.style.display = 'none';
     if (elements.berichteContainer) elements.berichteContainer.style.display = 'none';
     if (elements.calculatorContainer) elements.calculatorContainer.style.display = 'none';
-    elements.sectionMainTitle.textContent = 'Mannschaften & Tabellen';
+    elements.sectionMainTitle.textContent = appState.tabellenView === 'ergebnisse' ? 'Mannschaften & Ergebnisse' : 'Mannschaften & Tabellen';
     if (elements.sectionMainDesc) elements.sectionMainDesc.style.display = 'none';
     renderTeamsGrid();
   } else if (mode === 'vorschau') {
@@ -2786,6 +2810,168 @@ function navigateToMatchReport(week, teamLetter) {
 }
 
 // Render Match Reports for the selected week
+// Einen Spielbericht als Karte aufbauen (Spielberichte und Ergebnis-Popup)
+function buildMatchReportCard(report, tl = report.teamLetter) {
+  const getRankClass = (rank) => {
+    if (!rank) return 'rank-c';
+    const clean = rank.trim().toUpperCase();
+    if (clean.startsWith('B')) return 'rank-b';
+    if (clean.startsWith('D')) return 'rank-d';
+    if (clean.startsWith('E') || clean === 'NC') return 'rank-e';
+    return 'rank-c';
+  };
+  const teamDivisions = {
+    'A': 'Série D - RegionIWB - Hommes',
+    'B': 'Division 3E - Prov. Liège - Hommes',
+    'C': 'Division 4D - Prov. Liège - Hommes',
+    'D': 'Division 5F - Prov. Liège - Hommes',
+    'E': 'Division 6D - Prov. Liège - Hommes',
+    'F': 'Division 6E - Prov. Liège - Hommes',
+    'Damen': 'Division 2B - Prov. Liège - Dames'
+  };
+    const card = document.createElement('article');
+    card.className = 'match-report-card';
+    card.dataset.teamLetter = tl;
+
+    const isAstoriaHome = report.isHome !== undefined ? report.isHome : ((report.homeTeam || '').toLowerCase().includes('astoria'));
+    
+    // Determine win/draw/loss defensively (works with or without precalculated fields)
+    let isWin = !!report.astoriaWon;
+    let isDraw = !!report.isDraw;
+    if (!report.astoriaWon && !report.isDraw && report.score) {
+      const parts = report.score.split('-').map(x => parseInt(x.trim(), 10));
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        const astoriaScore = isAstoriaHome ? parts[0] : parts[1];
+        const oppScore = isAstoriaHome ? parts[1] : parts[0];
+        if (astoriaScore > oppScore) isWin = true;
+        else if (astoriaScore === oppScore) isDraw = true;
+      }
+    }
+
+    let outcomeLabel = 'Niederlage';
+    let outcomeClass = 'loss';
+    if (isWin) {
+      outcomeLabel = 'Sieg für Astoria';
+      outcomeClass = 'win';
+    } else if (isDraw) {
+      outcomeLabel = 'Unentschieden';
+      outcomeClass = 'draw';
+    }
+
+    // Render Home Lineup (with player points next to name)
+    const homeLineupHtml = (report.homePlayers || []).map(p => {
+      const ptsStr = getPlayerAfttPointsDisplay(p.name);
+      return `
+      <li class="mrc-player-chip ${isAstoriaHome ? 'is-astoria-lineup' : ''}">
+        <span class="chip-rank ranking-badge ${getRankClass(p.ranking)}">${p.ranking}</span>
+        <span class="chip-name" title="${p.name}">${p.name}${ptsStr ? ` <span class="chip-pts">(${ptsStr})</span>` : ''}</span>
+        <span class="chip-wins">${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}</span>
+      </li>
+    `;
+    }).join('');
+
+    // Render Away Lineup (with player points next to name)
+    const awayLineupHtml = (report.awayPlayers || []).map(p => {
+      const ptsStr = getPlayerAfttPointsDisplay(p.name);
+      return `
+      <li class="mrc-player-chip ${!isAstoriaHome ? 'is-astoria-lineup' : ''}">
+        <span class="chip-rank ranking-badge ${getRankClass(p.ranking)}">${p.ranking}</span>
+        <span class="chip-name" title="${p.name}">${p.name}${ptsStr ? ` <span class="chip-pts">(${ptsStr})</span>` : ''}</span>
+        <span class="chip-wins">${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}</span>
+      </li>
+    `;
+    }).join('');
+
+    // Render Games
+    const gamesRowsHtml = (report.games || []).map(g => {
+      const homeWon = g.winner === 'home';
+      const awayWon = g.winner === 'away';
+
+      return `
+        <tr>
+          <td class="mrc-col-game">${g.gameNum}</td>
+          <td class="mrc-col-home-p">
+            <span class="mrc-player-line ${homeWon ? 'mrc-p-winner' : 'mrc-p-loser'}">
+              <span>${homeWon ? '🏅 ' : ''}${g.homePlayer}</span>
+              ${g.homeRanking ? `<span class="ranking-badge ${getRankClass(g.homeRanking)}" style="padding:1px 5px; font-size:0.7rem;">${g.homeRanking}</span>` : ''}
+            </span>
+          </td>
+          <td class="mrc-col-score"><strong>${g.setsScore}</strong></td>
+          <td class="mrc-col-away-p">
+            <span class="mrc-player-line ${awayWon ? 'mrc-p-winner' : 'mrc-p-loser'}">
+              <span>${awayWon ? '🏅 ' : ''}${g.awayPlayer}</span>
+              ${g.awayRanking ? `<span class="ranking-badge ${getRankClass(g.awayRanking)}" style="padding:1px 5px; font-size:0.7rem;">${g.awayRanking}</span>` : ''}
+            </span>
+          </td>
+          <td class="mrc-col-sets">
+            <span class="sets-pill">${g.setDetails || '-'}</span>
+          </td>
+          <td class="mrc-col-evo">
+            <span class="evo-pill">${g.evolution || '-'}</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="mrc-header">
+        <div class="mrc-badge-group">
+          <span class="mrc-team-badge team-${report.teamLetter}">${report.astoriaTeam}</span>
+          <span class="mrc-division">${report.division || teamDivisions[report.teamLetter] || ''}</span>
+        </div>
+        <div class="mrc-meta">
+          ${report.date ? `<span>📅 ${report.date}</span> · ` : ''}
+          <span class="mrc-location-pill ${isAstoriaHome ? 'home' : 'away'}">${isAstoriaHome ? 'Heimspiel' : 'Auswärtsspiel'}</span>
+        </div>
+      </div>
+
+      <div class="mrc-scoreboard">
+        <div class="mrc-team-block home">
+          <span class="mrc-team-name ${isAstoriaHome ? 'mrc-astoria-highlight' : ''}">${report.homeTeam}</span>
+        </div>
+        <div class="mrc-score-center">
+          <span class="mrc-score-number">${report.score}</span>
+          <span class="mrc-outcome-badge ${outcomeClass}">${outcomeLabel}</span>
+        </div>
+        <div class="mrc-team-block away">
+          <span class="mrc-team-name ${!isAstoriaHome ? 'mrc-astoria-highlight' : ''}">${report.awayTeam}</span>
+        </div>
+      </div>
+
+      <div class="mrc-lineup-grid">
+        <div>
+          <div class="mrc-lineup-title">Aufstellung ${report.homeTeam}</div>
+          <ul class="mrc-player-chips">${homeLineupHtml}</ul>
+        </div>
+        <div>
+          <div class="mrc-lineup-title">Aufstellung ${report.awayTeam}</div>
+          <ul class="mrc-player-chips">${awayLineupHtml}</ul>
+        </div>
+      </div>
+
+      <div class="mrc-games-table-wrap">
+        <table class="mrc-games-table">
+          <thead>
+            <tr>
+              <th class="mrc-col-game">#</th>
+              <th>Heimspieler</th>
+              <th class="mrc-col-score">Sätze</th>
+              <th>Gastspieler</th>
+              <th>Satz-Ergebnisse</th>
+              <th class="mrc-col-evo">Stand</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${gamesRowsHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+
+  return card;
+}
+
 function renderMatchReports(selectedWeek) {
   _playerPointsCache = null; // Rebuild fresh cache on render
   if (!appState.matchReports) {
@@ -2915,145 +3101,7 @@ function renderMatchReports(selectedWeek) {
     const report = reports.find(r => r.teamLetter === tl);
 
     if (report) {
-      const card = document.createElement('article');
-      card.className = 'match-report-card';
-      card.dataset.teamLetter = tl;
-
-      const isAstoriaHome = report.isHome !== undefined ? report.isHome : ((report.homeTeam || '').toLowerCase().includes('astoria'));
-      
-      // Determine win/draw/loss defensively (works with or without precalculated fields)
-      let isWin = !!report.astoriaWon;
-      let isDraw = !!report.isDraw;
-      if (!report.astoriaWon && !report.isDraw && report.score) {
-        const parts = report.score.split('-').map(x => parseInt(x.trim(), 10));
-        if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-          const astoriaScore = isAstoriaHome ? parts[0] : parts[1];
-          const oppScore = isAstoriaHome ? parts[1] : parts[0];
-          if (astoriaScore > oppScore) isWin = true;
-          else if (astoriaScore === oppScore) isDraw = true;
-        }
-      }
-
-      let outcomeLabel = 'Niederlage';
-      let outcomeClass = 'loss';
-      if (isWin) {
-        outcomeLabel = 'Sieg für Astoria';
-        outcomeClass = 'win';
-      } else if (isDraw) {
-        outcomeLabel = 'Unentschieden';
-        outcomeClass = 'draw';
-      }
-
-      // Render Home Lineup (with player points next to name)
-      const homeLineupHtml = (report.homePlayers || []).map(p => {
-        const ptsStr = getPlayerAfttPointsDisplay(p.name);
-        return `
-        <li class="mrc-player-chip ${isAstoriaHome ? 'is-astoria-lineup' : ''}">
-          <span class="chip-rank ranking-badge ${getRankClass(p.ranking)}">${p.ranking}</span>
-          <span class="chip-name" title="${p.name}">${p.name}${ptsStr ? ` <span class="chip-pts">(${ptsStr})</span>` : ''}</span>
-          <span class="chip-wins">${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}</span>
-        </li>
-      `;
-      }).join('');
-
-      // Render Away Lineup (with player points next to name)
-      const awayLineupHtml = (report.awayPlayers || []).map(p => {
-        const ptsStr = getPlayerAfttPointsDisplay(p.name);
-        return `
-        <li class="mrc-player-chip ${!isAstoriaHome ? 'is-astoria-lineup' : ''}">
-          <span class="chip-rank ranking-badge ${getRankClass(p.ranking)}">${p.ranking}</span>
-          <span class="chip-name" title="${p.name}">${p.name}${ptsStr ? ` <span class="chip-pts">(${ptsStr})</span>` : ''}</span>
-          <span class="chip-wins">${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}</span>
-        </li>
-      `;
-      }).join('');
-
-      // Render Games
-      const gamesRowsHtml = (report.games || []).map(g => {
-        const homeWon = g.winner === 'home';
-        const awayWon = g.winner === 'away';
-
-        return `
-          <tr>
-            <td class="mrc-col-game">${g.gameNum}</td>
-            <td class="mrc-col-home-p">
-              <span class="mrc-player-line ${homeWon ? 'mrc-p-winner' : 'mrc-p-loser'}">
-                <span>${homeWon ? '🏅 ' : ''}${g.homePlayer}</span>
-                ${g.homeRanking ? `<span class="ranking-badge ${getRankClass(g.homeRanking)}" style="padding:1px 5px; font-size:0.7rem;">${g.homeRanking}</span>` : ''}
-              </span>
-            </td>
-            <td class="mrc-col-score"><strong>${g.setsScore}</strong></td>
-            <td class="mrc-col-away-p">
-              <span class="mrc-player-line ${awayWon ? 'mrc-p-winner' : 'mrc-p-loser'}">
-                <span>${awayWon ? '🏅 ' : ''}${g.awayPlayer}</span>
-                ${g.awayRanking ? `<span class="ranking-badge ${getRankClass(g.awayRanking)}" style="padding:1px 5px; font-size:0.7rem;">${g.awayRanking}</span>` : ''}
-              </span>
-            </td>
-            <td class="mrc-col-sets">
-              <span class="sets-pill">${g.setDetails || '-'}</span>
-            </td>
-            <td class="mrc-col-evo">
-              <span class="evo-pill">${g.evolution || '-'}</span>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      card.innerHTML = `
-        <div class="mrc-header">
-          <div class="mrc-badge-group">
-            <span class="mrc-team-badge team-${report.teamLetter}">${report.astoriaTeam}</span>
-            <span class="mrc-division">${report.division || teamDivisions[report.teamLetter] || ''}</span>
-          </div>
-          <div class="mrc-meta">
-            ${report.date ? `<span>📅 ${report.date}</span> · ` : ''}
-            <span class="mrc-location-pill ${isAstoriaHome ? 'home' : 'away'}">${isAstoriaHome ? 'Heimspiel' : 'Auswärtsspiel'}</span>
-          </div>
-        </div>
-
-        <div class="mrc-scoreboard">
-          <div class="mrc-team-block home">
-            <span class="mrc-team-name ${isAstoriaHome ? 'mrc-astoria-highlight' : ''}">${report.homeTeam}</span>
-          </div>
-          <div class="mrc-score-center">
-            <span class="mrc-score-number">${report.score}</span>
-            <span class="mrc-outcome-badge ${outcomeClass}">${outcomeLabel}</span>
-          </div>
-          <div class="mrc-team-block away">
-            <span class="mrc-team-name ${!isAstoriaHome ? 'mrc-astoria-highlight' : ''}">${report.awayTeam}</span>
-          </div>
-        </div>
-
-        <div class="mrc-lineup-grid">
-          <div>
-            <div class="mrc-lineup-title">Aufstellung ${report.homeTeam}</div>
-            <ul class="mrc-player-chips">${homeLineupHtml}</ul>
-          </div>
-          <div>
-            <div class="mrc-lineup-title">Aufstellung ${report.awayTeam}</div>
-            <ul class="mrc-player-chips">${awayLineupHtml}</ul>
-          </div>
-        </div>
-
-        <div class="mrc-games-table-wrap">
-          <table class="mrc-games-table">
-            <thead>
-              <tr>
-                <th class="mrc-col-game">#</th>
-                <th>Heimspieler</th>
-                <th class="mrc-col-score">Sätze</th>
-                <th>Gastspieler</th>
-                <th>Satz-Ergebnisse</th>
-                <th class="mrc-col-evo">Stand</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${gamesRowsHtml}
-            </tbody>
-          </table>
-        </div>
-      `;
-
+      const card = buildMatchReportCard(report, tl);
       elements.berichteCardsList.appendChild(card);
     } else {
       // Check schedule for this team in this week
