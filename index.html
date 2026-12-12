@@ -14,7 +14,7 @@
   <script>
     // Update-Prüfung: Ist auf dem Server eine neuere Version, wird die Seite einmal mit neuer Adresse geladen,
     // damit Handys keine alte, zwischengespeicherte Version anzeigen.
-    window.APP_VERSION = '20261212-3';
+    window.APP_VERSION = '20261212-5';
     (function () {
       try {
         fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -30,7 +30,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261212-3">
+  <link rel="stylesheet" href="style.css?v=20261212-5">
 </head>
 <body>
   <div class="app-container">
@@ -68,7 +68,7 @@
       <div class="view-mode-bar" role="tablist">
         <button id="modeTabellenBtn" class="mode-tab-btn active" role="tab" aria-selected="true">
           <span class="mode-icon">🏆</span>
-          <span class="mode-label">Tabellen</span>
+          <span class="mode-label">Tabellen/<wbr>Ergebnisse</span>
         </button>
         <button id="modeVorschauBtn" class="mode-tab-btn" role="tab" aria-selected="false">
           <span class="mode-icon">🔍</span>
@@ -113,6 +113,11 @@
 
       <!-- Teams Container (Visible in Tabellen & Vorschau) -->
       <div id="teamsContainer">
+        <!-- Umschalter Tabellen / Ergebnisse (nur im Reiter Tabellen/Ergebnisse) -->
+        <div class="interclub-subtabs tabellen-view-toggle" id="tabellenViewToggle" role="tablist">
+          <button type="button" class="interclub-subtab-btn active" data-tview="tabellen" role="tab" aria-selected="true"><span class="subtab-icon">🏆</span><span>Tabellen</span></button>
+          <button type="button" class="interclub-subtab-btn" data-tview="ergebnisse" role="tab" aria-selected="false"><span class="subtab-icon">📅</span><span>Ergebnisse</span></button>
+        </div>
         <!-- Herren Section -->
         <section class="teams-section">
           <div class="category-header">
@@ -753,6 +758,43 @@
     </div>
   </div>
 
+  <!-- Ergebnisse einer Mannschaft (ganze Saison) -->
+  <div id="resultsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge" id="resultsBadge">Astoria A</span>
+          <h2 id="resultsTitle" class="modal-title">Ergebnisse</h2>
+          <span id="resultsDivision" class="modal-division"></span>
+        </div>
+        <button type="button" class="close-btn" data-close="resultsModal" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="modal-body" id="resultsBody"></div>
+      <div class="modal-footer">
+        <span class="modal-footer-note">Ergebnis antippen zeigt den Spielbericht</span>
+        <button type="button" class="btn btn-secondary" data-close="resultsModal">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spielbericht-Details zu einem Ergebnis -->
+  <div id="resultDetailModal" class="modal-backdrop result-detail-backdrop" aria-hidden="true">
+    <div class="modal-window result-detail-window" role="dialog" aria-modal="true" aria-label="Spielbericht">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-badge" id="resultDetailBadge">Spieltag</span>
+          <h2 id="resultDetailTitle" class="modal-title">Spielbericht</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="resultDetailModal" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="modal-body" id="resultDetailBody"></div>
+      <div class="modal-footer">
+        <span class="modal-footer-note"></span>
+        <button type="button" class="btn btn-secondary" data-close="resultDetailModal">Schließen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Handicap Modal (Offizielle AFTT Handicap-Tabelle) -->
   <div id="handicapModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-window preview-modal-window" role="dialog" aria-modal="true" aria-labelledby="handicapModalTitle" style="max-width: 860px;">
@@ -830,15 +872,17 @@
     <span class="scroll-top-label">Nach oben</span>
   </button>
 
-  <script src="initial_data.js?v=20261212-3"></script>
-  <script src="weeks_data.js?v=20261212-3"></script>
-  <script src="preview_data.js?v=20261212-3"></script>
-  <script src="interclub_data.js?v=20261212-3"></script>
-  <script src="aftt_ratings_data.js?v=20261212-3"></script>
-  <script src="match_reports.js?v=20261212-3"></script>
-  <script src="club_rosters.js?v=20261212-3"></script>
-  <script src="club_venues.js?v=20261212-3"></script>
-  <script src="app.js?v=20261212-3"></script>
-  <script src="statistiken.js?v=20261212-3"></script>
+  <script src="initial_data.js?v=20261212-5"></script>
+  <script src="weeks_data.js?v=20261212-5"></script>
+  <script src="preview_data.js?v=20261212-5"></script>
+  <script src="interclub_data.js?v=20261212-5"></script>
+  <script src="aftt_ratings_data.js?v=20261212-5"></script>
+  <script src="match_reports.js?v=20261212-5"></script>
+  <script src="club_rosters.js?v=20261212-5"></script>
+  <script src="club_venues.js?v=20261212-5"></script>
+  <script src="app.js?v=20261212-5"></script>
+  <script src="statistiken.js?v=20261212-5"></script>
+  <script src="ergebnisse.js?v=20261212-5"></script>
+  <script src="i18n.js?v=20261212-5"></script>
 </body>
 </html>
