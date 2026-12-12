@@ -3946,3 +3946,16 @@ body {
 .stats-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px 0; }
 .stats-legend-item { border: none; background: none; padding: 4px 0; font-size: 0.84rem; font-weight: 600; color: #1e293b; cursor: pointer; }
 .stats-legend-item.off { opacity: 0.4; text-decoration: line-through; }
+
+/* ==========================================================================
+   Kopfzeilen aller Tabellen bleiben beim Scrollen sichtbar (Verschiebung per JS, siehe app.js)
+   ========================================================================== */
+thead.head-floating th {
+  background-color: #f1f5f9;
+  box-shadow: inset 0 -1.5px 0 #cbd5e1;
+  z-index: 16;
+}
+thead.head-floating th[class*="col-sticky"],
+.preview-players-table thead.head-floating th:nth-child(-n+3) {
+  z-index: 18;
+}
