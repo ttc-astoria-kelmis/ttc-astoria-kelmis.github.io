@@ -241,11 +241,11 @@ function computePointForecasts(gamma) {
   const out = [];
 
   for (const p of aftt) {
-    const current = p.rankingPointsNum || 0;
-    const start = p.startPoints ?? current;
+    const current = Math.max(0, p.rankingPointsNum || 0); // weniger als 0 Punkte gibt es nicht
+    const start = Math.max(0, p.startPoints ?? current);
     const past = statsPastGames(p);
     const k = p.matches > 0 ? p.matches : past.length;
-    if (!current || k <= 0) continue;
+    if (p.rankingPointsNum === undefined || k <= 0) continue;
 
     const key = normalizeTokensKey(p.name);
     const perTeam = appMap[key]?.perTeam || {};

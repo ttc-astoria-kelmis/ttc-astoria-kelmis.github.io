@@ -2203,7 +2203,7 @@ function renderAfttRatingsMatrix() {
     // WICHTIG: Echte Gesamtpunkte dynamisch berechnen (für die Ranglistenpunkte-Übersicht),
     // während officialAfttPointsNum unverändert als gültige Monatswechsel-Basis für den Rechner bleibt!
     if (p.startPoints !== undefined) {
-      p.rankingPointsNum = Math.round((p.startPoints + p.seasonPointsNum) * 100) / 100;
+      p.rankingPointsNum = Math.max(0, Math.round((p.startPoints + p.seasonPointsNum) * 100) / 100); // weniger als 0 Punkte gibt es nicht
       p.rankingPoints = p.rankingPointsNum.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
   });
