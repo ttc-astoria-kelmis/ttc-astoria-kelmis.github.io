@@ -14,7 +14,7 @@
   <script>
     // Update-Prüfung: Ist auf dem Server eine neuere Version, wird die Seite einmal mit neuer Adresse geladen,
     // damit Handys keine alte, zwischengespeicherte Version anzeigen.
-    window.APP_VERSION = '20261206-10';
+    window.APP_VERSION = '20261212-1';
     (function () {
       try {
         fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -30,7 +30,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261206-10">
+  <link rel="stylesheet" href="style.css?v=20261212-1">
 </head>
 <body>
   <div class="app-container">
@@ -84,14 +84,14 @@
         <button id="modeAfttRatingsBtn" class="mode-tab-btn" role="tab" aria-selected="false">
           <span class="mode-icon">🎖️</span>
           <div class="mode-text-stacked">
-            <span class="mode-label">Ranglistenpunkte</span>
+            <span class="mode-label">Ranglisten&shy;punkte</span>
             <span class="mode-tag mode-tag-emerald">AFTT</span>
           </div>
         </button>
         <button id="modeBerichteBtn" class="mode-tab-btn" role="tab" aria-selected="false">
           <span class="mode-icon">📋</span>
           <div class="mode-text-stacked">
-            <span class="mode-label">Spielberichte</span>
+            <span class="mode-label">Spiel&shy;berichte</span>
             <span class="mode-tag mode-tag-blue">Detail</span>
           </div>
         </button>
@@ -100,6 +100,13 @@
           <div class="mode-text-stacked">
             <span class="mode-label">Interclub</span>
             <span class="mode-tag mode-tag-gold">Verein</span>
+          </div>
+        </button>
+        <button id="modeStatistikenBtn" class="mode-tab-btn" role="tab" aria-selected="false">
+          <span class="mode-icon">📈</span>
+          <div class="mode-text-stacked">
+            <span class="mode-label">Statistiken</span>
+            <span class="mode-tag mode-tag-blue">Neu</span>
           </div>
         </button>
       </div>
@@ -202,6 +209,19 @@
           </div>
         </section>
       </div>
+
+      <!-- Statistiken (Visible in Statistiken mode) -->
+      <section id="statsContainer" class="interclub-container stats-container" style="display: none;">
+        <div class="interclub-controls-bar">
+          <div class="interclub-subtabs stats-subtabs" id="statsSubtabs" role="tablist">
+            <!-- Unterpunkte werden in statistiken.js erzeugt -->
+          </div>
+          <div class="interclub-search-wrap">
+            <input type="text" id="statsSearchInput" class="interclub-search-input" placeholder="🔍 Spieler suchen...">
+          </div>
+        </div>
+        <div id="statsView"></div>
+      </section>
 
       <!-- Interclub Meisterschaft Section (Visible in Interclub mode) -->
       <section id="interclubContainer" class="interclub-container" style="display: none;">
@@ -810,14 +830,15 @@
     <span class="scroll-top-label">Nach oben</span>
   </button>
 
-  <script src="initial_data.js?v=20261206-10"></script>
-  <script src="weeks_data.js?v=20261206-10"></script>
-  <script src="preview_data.js?v=20261206-10"></script>
-  <script src="interclub_data.js?v=20261206-10"></script>
-  <script src="aftt_ratings_data.js?v=20261206-10"></script>
-  <script src="match_reports.js?v=20261206-10"></script>
-  <script src="club_rosters.js?v=20261206-10"></script>
-  <script src="club_venues.js?v=20261206-10"></script>
-  <script src="app.js?v=20261206-10"></script>
+  <script src="initial_data.js?v=20261212-1"></script>
+  <script src="weeks_data.js?v=20261212-1"></script>
+  <script src="preview_data.js?v=20261212-1"></script>
+  <script src="interclub_data.js?v=20261212-1"></script>
+  <script src="aftt_ratings_data.js?v=20261212-1"></script>
+  <script src="match_reports.js?v=20261212-1"></script>
+  <script src="club_rosters.js?v=20261212-1"></script>
+  <script src="club_venues.js?v=20261212-1"></script>
+  <script src="app.js?v=20261212-1"></script>
+  <script src="statistiken.js?v=20261212-1"></script>
 </body>
 </html>

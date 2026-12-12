@@ -3858,3 +3858,56 @@ body {
     box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.25);
   }
 }
+
+/* ==========================================================================
+   Statistiken
+   ========================================================================== */
+.stats-table td.stats-num, .stats-table th { text-align: center; white-space: nowrap; }
+.stats-table .stats-num { font-variant-numeric: tabular-nums; }
+.stats-table tr.stats-row { cursor: pointer; }
+.stats-table tr.stats-row.open td { background: #eff6ff; }
+.stats-expand { color: #94a3b8; font-size: 0.75rem; margin-left: 2px; }
+.stats-delta { font-size: 0.78rem; font-weight: 700; margin-left: 3px; }
+.stats-delta.pos { color: #059669; }
+.stats-delta.neg { color: #dc2626; }
+.stats-rank-arrow { color: #94a3b8; margin: 0 3px; }
+.stats-muted { color: #64748b; font-size: 0.8rem; font-weight: 500; }
+.stats-empty { padding: 20px; text-align: center; color: #64748b; }
+.stats-foot { padding: 10px 16px 14px; }
+.stats-gamma {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-weight: 700; color: var(--text-muted);
+}
+.stats-gamma input {
+  width: 68px; padding: 5px 8px; border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm); font-weight: 700; font-size: 0.85rem;
+}
+.stats-detail-row td { background: #f8fafc; padding: 0 !important; }
+.stats-detail {
+  position: sticky; left: 0;
+  max-width: calc(100vw - 48px);
+  padding: 10px 14px 14px; font-size: 0.85rem; color: var(--text-dark, #1e293b);
+  white-space: normal; text-align: left;
+}
+.stats-detail-table { border-collapse: collapse; margin: 8px 0 4px; font-size: 0.82rem; }
+.stats-detail-table th, .stats-detail-table td {
+  padding: 4px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap;
+}
+.stats-detail-table th { color: #64748b; font-weight: 700; background: transparent; }
+.stats-detail-table td.stats-num { text-align: right; }
+.stats-explain { padding: 10px 16px 16px; font-size: 0.85rem; color: #334155; }
+.stats-explain summary { cursor: pointer; font-weight: 700; color: var(--primary-blue); }
+.stats-explain p { margin: 8px 0 0; line-height: 1.5; }
+.stats-team-table td:first-child { text-align: left; white-space: nowrap; }
+@media (max-width: 680px) {
+  .stats-subtabs { overflow-x: auto; flex-wrap: nowrap; }
+  .stats-subtabs .interclub-subtab-btn { white-space: nowrap; }
+  .stats-gamma { margin-top: 6px; }
+}
+
+/* Menü mit 7 Reitern: am PC passen alle in eine Zeile */
+@media (min-width: 681px) {
+  .view-mode-bar { gap: 5px; }
+  .view-mode-bar .mode-tab-btn { min-width: 0; padding: 8px 6px; gap: 5px; }
+  .view-mode-bar .mode-label { font-size: 0.84rem; hyphens: manual; overflow-wrap: normal; text-align: center; }
+}

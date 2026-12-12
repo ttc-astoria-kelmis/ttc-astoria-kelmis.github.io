@@ -287,9 +287,70 @@ function detectLatestMatchday(teams) {
   return maxPlayed;
 }
 
+// Alle 7 Mannschaften (A–F + Damen) sicherstellen: Fehlt eine Mannschaft in den Daten eines Spieltags
+// (z.B. die Damen an Spieltagen, an denen ihre Division nicht spielt), wird sie aus dem nächstgelegenen
+// Spieltag übernommen, in dem sie vorkommt (Tabelle von dort, an diesem Spieltag ohne Begegnung).
+const ALL_TEAM_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'Damen'];
+
+function findTeamFallback(letter, week) {
+  const sources = [];
+  const weekNums = new Set();
+  const addWeeks = obj => {
+    if (!obj) return;
+    for (const k of Object.keys(obj)) {
+      const n = parseInt(k, 10);
+      if (!isNaN(n)) weekNums.add(n);
+    }
+  };
+  addWeeks(appState.cachedWeeks);
+  addWeeks(window.BUNDLED_WEEKS_DATA);
+  const w = parseInt(week, 10) || appState.detectedCurrentWeek || 22;
+  // Zuerst frühere Spieltage (neueste zuerst), dann spätere
+  const ordered = [...weekNums].sort((a, b) => {
+    const da = a <= w ? (w - a) : (100 + a - w);
+    const db = b <= w ? (w - b) : (100 + b - w);
+    return da - db;
+  });
+  for (const n of ordered) {
+    sources.push(appState.cachedWeeks?.[n], window.BUNDLED_WEEKS_DATA?.[n]);
+  }
+  sources.push(appState.teamsData, window.BUNDLED_INITIAL_DATA?.teams);
+  for (const list of sources) {
+    if (!Array.isArray(list)) continue;
+    const t = list.find(x => x && x.letter === letter && Array.isArray(x.standings) && x.standings.length > 0);
+    if (t) return t;
+  }
+  return null;
+}
+
+function ensureAllTeams(teams) {
+  if (!Array.isArray(teams) || teams.length === 0) return teams;
+  const week = teams.find(t => t && t.week)?.week;
+  let added = false;
+  for (const letter of ALL_TEAM_LETTERS) {
+    if (teams.some(t => t && t.letter === letter)) continue;
+    const fb = findTeamFallback(letter, week);
+    if (!fb) continue;
+    const schedule = (week && (window.BUNDLED_WEEKS_DATA?.[week] || []).find(t => t.letter === letter)) || null;
+    teams.push({
+      ...fb,
+      week: week || fb.week,
+      matches: schedule && Array.isArray(schedule.matches) ? schedule.matches : [],
+      filledFromWeek: fb.week
+    });
+    added = true;
+  }
+  if (added) {
+    const order = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, Damen: 7 };
+    teams.sort((a, b) => (order[a.letter] || 99) - (order[b.letter] || 99));
+  }
+  return teams;
+}
+
 // Ensure each team's astoriaStanding matches its actual standings row
 function syncTeamsStandings(teams) {
   if (!Array.isArray(teams)) return teams;
+  ensureAllTeams(teams);
   teams.forEach(t => {
     if (Array.isArray(t.standings) && t.standings.length > 0) {
       const astRow = t.standings.find(s => s.isAstoria || (s.team && s.team.toLowerCase().includes('astoria')));
@@ -299,6 +360,45 @@ function syncTeamsStandings(teams) {
     }
   });
   return teams;
+}
+
+function isScoredResult(score) {
+  return !!score && score !== '-' && /\d/.test(String(score));
+}
+
+function getWeekTeamsList(w) {
+  const c = appState.cachedWeeks?.[w];
+  if (Array.isArray(c) && c.length > 0) return c;
+  return window.BUNDLED_WEEKS_DATA?.[w] || [];
+}
+
+// Letzter Spieltag, an dem irgendeine Astoria-Mannschaft schon ein Ergebnis hat
+function getLatestPlayedWeekAnyTeam() {
+  let latest = 0;
+  for (let w = 1; w <= 22; w++) {
+    const list = getWeekTeamsList(w);
+    if (list.some(t => (t.matches || []).some(m => m.isAstoriaMatch && isScoredResult(m.score)))) latest = w;
+  }
+  return Math.max(latest, appState.detectedCurrentWeek || 0);
+}
+
+// Nächster Spieltag für EINE Mannschaft: erst wenn ihr Spiel des laufenden Spieltags ein Ergebnis hat,
+// springt die Vorschau für diese Mannschaft weiter. Spielfreie Spieltage (Freilos) werden übersprungen,
+// sobald sie vorbei sind; verlegte, ältere Spiele ebenfalls.
+function getTeamNextWeek(letter) {
+  const globalLatest = getLatestPlayedWeekAnyTeam();
+  for (let w = 1; w <= 22; w++) {
+    const team = getWeekTeamsList(w).find(t => t.letter === letter);
+    const m = team?.matches?.find(x => x.isAstoriaMatch);
+    if (!m) continue;
+    if (isScoredResult(m.score)) continue;
+    const isHome = (m.home || '').toLowerCase().includes('astoria');
+    const opp = (isHome ? m.away : m.home) || '';
+    const isBye = opp.toLowerCase().includes('bye');
+    if (isBye ? w <= globalLatest : w < globalLatest) continue;
+    return w;
+  }
+  return getUpcomingMatchday();
 }
 
 // Dynamically determine the current upcoming matchday
@@ -722,6 +822,7 @@ function setLoading(isLoading) {
 // Render Main Screen Buttons (Tabellen vs. Vorschau)
 function renderTeamsGrid() {
   if (!appState.teamsData) return;
+  ensureAllTeams(appState.teamsData);
 
   if (elements.herrenGrid) elements.herrenGrid.innerHTML = '';
   if (elements.damenGrid) elements.damenGrid.innerHTML = '';
@@ -743,7 +844,7 @@ function renderTeamsGrid() {
     if (isVorschau) {
       // VORSCHAU MODE: Dynamischer nächster Spieltag (berücksichtigt Live-Stand aus initial_data.json)
       const pInfo = appState.previewData?.previews?.[team.letter];
-      const targetWeek = Math.max(pInfo?.nextWeek || 7, appState.nextWeek || 7);
+      const targetWeek = getTeamNextWeek(team.letter);
       let opponentName = 'Nächster Gegner';
       let homeAway = 'Heimspiel';
 
@@ -767,7 +868,7 @@ function renderTeamsGrid() {
         <div class="${badgeClass}">${badgeLabel}</div>
         <div class="team-btn-info">
           <div class="team-btn-title">Vorschau Astoria ${isDamen ? 'Damen' : team.letter}</div>
-          <div class="team-btn-division">Gegner: <strong>${opponentName}</strong> (${homeAway})</div>
+          <div class="team-btn-division">${opponentName === 'Spielfrei' ? '<strong>Spielfrei</strong>' : `Gegner: <strong>${opponentName}</strong> (${homeAway})`}</div>
           <span class="team-btn-meta">Spieltag ${targetWeek} · Gegner-Kader & Bilanzen →</span>
         </div>
         <div class="team-btn-arrow">🔍</div>
@@ -843,6 +944,14 @@ function setMode(mode) {
     elements.modeCalculatorBtn.setAttribute('aria-selected', mode === 'calculator');
   }
 
+  const statsBtn = document.getElementById('modeStatistikenBtn');
+  const statsContainer = document.getElementById('statsContainer');
+  if (statsBtn) {
+    statsBtn.classList.toggle('active', mode === 'statistiken');
+    statsBtn.setAttribute('aria-selected', mode === 'statistiken');
+  }
+  if (statsContainer) statsContainer.style.display = mode === 'statistiken' ? 'flex' : 'none';
+
   if (mode === 'tabellen') {
     if (elements.teamsContainer) elements.teamsContainer.style.display = 'block';
     if (elements.interclubContainer) elements.interclubContainer.style.display = 'none';
@@ -893,6 +1002,15 @@ function setMode(mode) {
       initBerichteWeekSelector();
     }
     renderMatchReports();
+  } else if (mode === 'statistiken') {
+    if (elements.teamsContainer) elements.teamsContainer.style.display = 'none';
+    if (elements.interclubContainer) elements.interclubContainer.style.display = 'none';
+    if (elements.afttRatingsContainer) elements.afttRatingsContainer.style.display = 'none';
+    if (elements.berichteContainer) elements.berichteContainer.style.display = 'none';
+    if (elements.calculatorContainer) elements.calculatorContainer.style.display = 'none';
+    elements.sectionMainTitle.textContent = 'Statistiken';
+    if (elements.sectionMainDesc) elements.sectionMainDesc.style.display = 'none';
+    if (typeof showStatistiken === 'function') showStatistiken();
   } else if (mode === 'calculator') {
     if (elements.teamsContainer) elements.teamsContainer.style.display = 'none';
     if (elements.interclubContainer) elements.interclubContainer.style.display = 'none';
@@ -902,7 +1020,7 @@ function setMode(mode) {
     elements.sectionMainTitle.textContent = 'AFTT Punkte-Rechner';
     if (elements.sectionMainDesc) elements.sectionMainDesc.style.display = 'none';
     if (!appState.calcUserManuallyChangedWeek) {
-      appState.calcSelectedWeek = getUpcomingMatchday();
+      appState.calcSelectedWeek = getTeamNextWeek(appState.calcSelectedTeam);
     }
     initCalculator();
   }
@@ -3605,14 +3723,11 @@ function venueDestination(v) {
 
 // Open Preview Modal (Vorschau auf Spieltage)
 function openPreviewModal(teamLetter, selectedWeek) {
-  const p = appState.previewData?.previews?.[teamLetter];
-  if (!p) {
-    alert('Vorschaudaten für diese Mannschaft werden geladen...');
-    return;
-  }
+  const p = appState.previewData?.previews?.[teamLetter] || { teamLetter, nextWeek: 0, players: [] };
 
-  const defaultWeek = Math.max(p.nextWeek || 7, appState.nextWeek || 7);
-  const activeWeek = selectedWeek ? parseInt(selectedWeek, 10) : (appState.previewSelectedWeek || defaultWeek);
+  const defaultWeek = getTeamNextWeek(teamLetter);
+  const keepWeek = appState.previewSelectedTeam === teamLetter ? appState.previewSelectedWeek : null;
+  const activeWeek = selectedWeek ? parseInt(selectedWeek, 10) : (keepWeek || defaultWeek);
   appState.previewSelectedTeam = teamLetter;
   appState.previewSelectedWeek = activeWeek;
 
@@ -3652,7 +3767,7 @@ function openPreviewModal(teamLetter, selectedWeek) {
   let players = [];
   let venueTeam = '';
 
-  if (activeWeek === (p.nextWeek || 7)) {
+  if (activeWeek === p.nextWeek && p.opponent) {
     opponentName = p.opponent;
     venueTeam = p.shortOpponent || p.opponent || '';
     fixtureText = p.fixtureText;
@@ -4180,7 +4295,7 @@ function initCalculator() {
   }
 
   // Pre-select upcoming matchday unless manually chosen by user
-  const defWeek = getUpcomingMatchday();
+  const defWeek = getTeamNextWeek(appState.calcSelectedTeam);
   if (!appState.calcUserManuallyChangedWeek || !appState.calcSelectedWeek) {
     appState.calcSelectedWeek = defWeek;
   }
@@ -4202,6 +4317,10 @@ function initCalculator() {
           localStorage.setItem('astoria_calc_team', team);
         }
       } catch(e) {}
+      if (!appState.calcUserManuallyChangedWeek) {
+        appState.calcSelectedWeek = getTeamNextWeek(team);
+        if (elements.calcWeekSelect) elements.calcWeekSelect.value = appState.calcSelectedWeek;
+      }
       resetMatchChoices();
       renderCalculator();
     });
@@ -4938,7 +5057,7 @@ function executeCalculator() {
 
 function resetCalculator() {
   appState.calcUserManuallyChangedWeek = false;
-  appState.calcSelectedWeek = getUpcomingMatchday();
+  appState.calcSelectedWeek = getTeamNextWeek(appState.calcSelectedTeam);
   if (elements.calcWeekSelect) {
     elements.calcWeekSelect.value = appState.calcSelectedWeek;
   }

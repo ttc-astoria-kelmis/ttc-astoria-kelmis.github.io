@@ -1,5 +1,6 @@
 // ==========================================================================
 // TTC Astoria Kelmis - Vollautomatischer Cloud-Sync (AFTT zu Google Drive)
+// Version 2026-12-12: fehlende Mannschaften (z.B. Damen) am aktuellen Spieltag ergänzen
 // Version 2026-12-06: weeks_data.json, Gegner-Kader, Basispunkte + Turniere aus der AFTT-Fiche
 // ==========================================================================
 
@@ -170,6 +171,7 @@ function updateAstoriaData() {
 
   // 2. Tabellen & Ergebnisse für aktuellen Spieltag parsen (initial_data.json)
   var parsedTeams = parseWeekSectionsGAS(weekRawSections[detectedCurrentWeek] || [], detectedCurrentWeek);
+  fillMissingTeamsGAS(parsedTeams, weekRawSections, detectedCurrentWeek, existingWeekKeys);
 
   var initialData = {
     club: "TTC Astoria Kelmis",
@@ -388,6 +390,42 @@ function parseWeekSectionsGAS(sections, week) {
     return (letterOrder[a.letter] || 99) - (letterOrder[b.letter] || 99);
   });
   return parsedTeams;
+}
+
+// Fehlt eine Mannschaft am aktuellen Spieltag (z.B. Damen, deren Division an diesem Spieltag nicht spielt),
+// wird sie aus dem nächstgelegenen Spieltag übernommen, damit sie in Tabellen und Vorschau nicht verschwindet.
+function fillMissingTeamsGAS(teams, weekRawSections, week, existingWeeks) {
+  var letters = ['A', 'B', 'C', 'D', 'E', 'F', 'Damen'];
+  var order = { 'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'Damen': 7 };
+  var changed = false;
+  for (var li = 0; li < letters.length; li++) {
+    var letter = letters[li];
+    var present = false;
+    for (var t = 0; t < teams.length; t++) if (teams[t].letter === letter) present = true;
+    if (present) continue;
+    var found = null;
+    for (var d = 1; d <= 21 && !found; d++) {
+      var cands = [week - d, week + d];
+      for (var c = 0; c < cands.length && !found; c++) {
+        var w = cands[c];
+        if (w < 1 || w > 22) continue;
+        var list = weekRawSections[w] ? parseWeekSectionsGAS(weekRawSections[w], w) : (existingWeeks && existingWeeks[String(w)]) || [];
+        for (var k = 0; k < list.length; k++) {
+          if (list[k].letter === letter && list[k].standings && list[k].standings.length > 0) { found = list[k]; break; }
+        }
+      }
+    }
+    if (found) {
+      var copy = JSON.parse(JSON.stringify(found));
+      copy.filledFromWeek = copy.week;
+      copy.week = week;
+      copy.matches = [];
+      teams.push(copy);
+      changed = true;
+    }
+  }
+  if (changed) teams.sort(function(a, b) { return (order[a.letter] || 99) - (order[b.letter] || 99); });
+  return teams;
 }
 
 // --------------------------------------------------------------------------
