@@ -5112,3 +5112,53 @@ async function initApp() {
 }
 
 document.addEventListener('DOMContentLoaded', initApp);
+
+
+// --------------------------------------------------------------------------
+// Kopfzeilen aller Tabellen beim Scrollen sichtbar halten: Ist der Tabellenkopf
+// oben aus dem Bild gescrollt, wird er so weit nach unten verschoben, dass er
+// direkt unter der fixierten Kopf-/Menüleiste (bzw. dem Fensterrand) steht.
+// --------------------------------------------------------------------------
+(function floatingTableHeads() {
+  let ticking = false;
+  const stickyTop = () => {
+    let top = 0;
+    for (const sel of ['.app-header', '.view-mode-bar']) {
+      const el = document.querySelector(sel);
+      if (!el || el.offsetParent === null) continue;
+      const pos = getComputedStyle(el).position;
+      if (pos !== 'sticky' && pos !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (r.top <= 1 && r.bottom > top) top = r.bottom;
+    }
+    return top;
+  };
+  const reset = thead => {
+    if (!thead.classList.contains('head-floating')) return;
+    thead.classList.remove('head-floating');
+    for (const th of thead.querySelectorAll('th')) th.style.transform = '';
+  };
+  const update = () => {
+    ticking = false;
+    const pageTop = stickyTop();
+    for (const thead of document.querySelectorAll('table thead')) {
+      const table = thead.closest('table');
+      if (!table || table.offsetParent === null || table.classList.contains('stats-detail-table')) { if (table) reset(thead); continue; }
+      const modalBody = table.closest('.modal-body');
+      const limit = modalBody ? modalBody.getBoundingClientRect().top : pageTop;
+      const tr = table.getBoundingClientRect();
+      const hh = thead.getBoundingClientRect().height;
+      const offset = Math.min(limit - tr.top, tr.height - hh * 2);
+      if (offset <= 0) { reset(thead); continue; }
+      thead.classList.add('head-floating');
+      for (const th of thead.querySelectorAll('th')) {
+        if (getComputedStyle(th).position === 'static') th.style.position = 'relative';
+        th.style.transform = `translateY(${offset}px)`;
+      }
+    }
+  };
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  document.addEventListener('scroll', request, { passive: true, capture: true });
+  window.addEventListener('resize', request);
+  document.addEventListener('click', () => setTimeout(request, 50), true);
+})();
