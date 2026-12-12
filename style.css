@@ -4011,3 +4011,34 @@ button.res-row:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px)
   .res-row { gap: 10px; padding: 9px 10px; }
   .result-detail-backdrop { padding: 6px; }
 }
+
+/* ==========================================================================
+   Sprachauswahl DE / FR
+   ========================================================================== */
+.lang-switch {
+  margin-left: auto;
+  display: inline-flex;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+  flex-shrink: 0;
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  min-width: 40px;
+}
+.lang-switch button + button { border-left: 1px solid var(--border-color, #cbd5e1); }
+.lang-switch button.active {
+  background: var(--primary-navy, #1e3a8a);
+  color: #fff;
+}
+.lang-switch button:focus-visible { outline: 2px solid var(--primary-navy, #1e3a8a); outline-offset: -2px; }
