@@ -255,7 +255,7 @@ function computePointForecasts(gamma) {
     for (const [L, apps] of Object.entries(perTeam).filter(([L]) => L === stammTeam)) {
       const played = teamPlayed[L] || 0;
       if (!played) continue;
-      const rate = Math.min(1, apps / played);
+      const rate = 1; // Stammspieler bestreitet alle restlichen Spiele seines Stammteams
       const gpm = L === 'Damen' ? 3 : 4;
       if (!scheduleCache[L]) scheduleCache[L] = statsRemainingSchedule(L);
       for (const fx of scheduleCache[L]) fixtures.push({ ...fx, team: L, rate, gpm });
@@ -403,7 +403,7 @@ function renderPrognoseView() {
               ${statsSortHeader('Start', 'start', s, '', 'Punkte zu Saisonbeginn')}
               ${statsSortHeader('Aktuell', 'current', s, '', 'Aktuelle Punkte')}
               ${statsSortHeader('Spiele', 'k', s, '', 'Bereits gespielte Einzel (k)')}
-              ${statsSortHeader('Rest', 'rest', s, '', 'Voraussichtlich noch zu spielende Einzel (aus Einsatzquote und Spielplan)')}
+              ${statsSortHeader('Rest', 'rest', s, '', 'Noch zu spielende Einzel im Stammteam laut Spielplan')}
               ${statsSortHeader('Formel', 'formula', s, '', 'Deine Formel: Trend pro Spiel × Restspiele × γ')}
               ${statsSortHeader('Prognose', 'model', s, '', 'Mit Gegnerstärke der Restspiele')}
               ${statsSortHeader('Klass. jetzt → Ende', 'modelDelta', s)}
@@ -488,7 +488,7 @@ function renderPrognoseExplanation() {
       Punkteabstand berechnet und mit der persönlichen Form aus den bisherigen Einzeln dieser Saison korrigiert. Daraus und aus der AFTT-Punktetabelle
       (Sieg/Niederlage, erwartet/unerwartet) ergeben sich die erwarteten Punkte. Die Punkte werden Spiel für Spiel fortgeschrieben, so dass
       ein Sieg bei steigenden Punkten weniger bringt und eine Niederlage mehr kostet.</p>
-      <p><strong>Rest</strong>: nur Spiele des Stammteams (Mannschaft mit den meisten Einsätzen) bis Saisonende × bisherige Einsatzquote dort × 4 Einzel (Damen 3). Aushilfen in anderen Mannschaften und Turniere werden nicht hochgerechnet.</p>
+      <p><strong>Rest</strong>: nur Spiele des Stammteams (Mannschaft mit den meisten Einsätzen) bis Saisonende × 4 Einzel (Damen 3). Aushilfen in anderen Mannschaften und Turniere werden nicht hochgerechnet.</p>
     </details>`;
 }
 
