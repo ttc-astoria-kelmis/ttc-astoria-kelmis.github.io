@@ -241,11 +241,11 @@ function computePointForecasts(gamma) {
   const out = [];
 
   for (const p of aftt) {
-    const current = p.rankingPointsNum || 0;
-    const start = p.startPoints ?? current;
+    const current = Math.max(0, p.rankingPointsNum || 0); // weniger als 0 Punkte gibt es nicht
+    const start = Math.max(0, p.startPoints ?? current);
     const past = statsPastGames(p);
     const k = p.matches > 0 ? p.matches : past.length;
-    if (!current || k <= 0) continue;
+    if (p.rankingPointsNum === undefined || k <= 0) continue;
 
     const key = normalizeTokensKey(p.name);
     const perTeam = appMap[key]?.perTeam || {};
@@ -392,10 +392,14 @@ function renderPrognoseView() {
           <h4 class="ranking-card-title">Punkteprognose Saisonende</h4>
           <span class="ranking-count-badge">${sorted.length} Spieler</span>
         </div>
-        <label class="stats-gamma" title="Dämpfung für die Formel: 1 = Trend läuft unverändert weiter, 0,5 = nur halb so stark">
-          γ (Formel)
+        <label class="stats-gamma" title="Dämpfung für die Formel: 1 = bisheriger Trend läuft unverändert weiter, 0,5 = nur halb so stark">
+          γ Dämpfung
           <input type="number" id="statsGammaInput" min="0" max="1.5" step="0.05" value="${statsState.gamma}">
         </label>
+      </div>
+      <div class="stats-legend-note">
+        <div><strong>Formel:</strong> bisheriger Punkteschnitt pro Spiel × Restspiele × γ</div>
+        <div><strong>Prognose:</strong> bisherige Ergebnisse + Stärke der kommenden Gegner</div>
       </div>
       <div class="table-container">
         <table class="interclub-table ranking-table stats-table" id="statsPrognoseTable">
@@ -461,7 +465,6 @@ function renderPrognoseDetail(r) {
     rows += `
       <tr>
         <td>${d.week}</td>
-        <td>${d.team === 'Damen' ? 'Damen' : d.team}</td>
         <td>${escapeHtml(d.opp)} <span class="stats-muted">${d.isHome ? 'H' : 'A'}</span>${rateTxt}</td>
         <td class="stats-num">${statsFmt(d.avgOppPts)}${d.estimated ? '*' : ''}</td>
         <td class="stats-num">${statsFmt(d.winsExp, 1)} / ${d.games}</td>
@@ -470,7 +473,7 @@ function renderPrognoseDetail(r) {
   }
   const table = r.details.length
     ? `<table class="stats-detail-table">
-        <thead><tr><th>Spieltag</th><th>Team</th><th>Gegner</th><th>Ø Gegnerpunkte</th><th title="Wenn er/sie an diesem Spieltag spielt">Erw. Siege bei Einsatz</th><th>Erw. Punkte</th></tr></thead>
+        <thead><tr><th>Tag</th><th>Gegner</th><th>Ø Pkt</th><th title="Erwartete Siege an diesem Spieltag">Siege</th><th title="Erwartete Punkte an diesem Spieltag">Punkte</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       ${r.details.some(d => d.estimated) ? '<div class="stats-muted">* Gegnerkader noch unbekannt: Durchschnitt der bisherigen Gegner angenommen.</div>' : ''}`

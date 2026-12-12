@@ -3959,3 +3959,12 @@ thead.head-floating th[class*="col-sticky"],
 .preview-players-table thead.head-floating th:nth-child(-n+3) {
   z-index: 18;
 }
+
+/* Punkteprognose: Kurzerklärung und Detail am Handy */
+.stats-legend-note { padding: 0 16px 10px; font-size: 0.8rem; color: #475569; line-height: 1.5; }
+.stats-detail { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 680px) {
+  .stats-detail { max-width: calc(100vw - 32px); padding: 8px 10px 12px; font-size: 0.8rem; }
+  .stats-detail-table { font-size: 0.76rem; }
+  .stats-detail-table th, .stats-detail-table td { padding: 4px 6px; }
+}
